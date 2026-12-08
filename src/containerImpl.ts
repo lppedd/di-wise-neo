@@ -142,7 +142,8 @@ export class ContainerImpl implements Container {
       const [token] = args;
 
       if (isConstructor(token)) {
-        this.registerClass(token);
+        // Registering a class alone is equivalent to registering it with itself as the ClassProvider
+        this.registerToken<T & object>(token, { useClass: token });
       } else {
         this.registerToken(token, token.provider, token.options);
       }
@@ -242,44 +243,9 @@ export class ContainerImpl implements Container {
     return promises;
   }
 
-  private registerClass<T extends object>(Class: Constructor<T>): void {
-    const metadata = getMetadata(Class);
-    const name = metadata.name;
-    const registration: Registration<T> = {
-      name: name,
-      // The provider is of type ClassProvider, initialized by getMetadata
-      provider: metadata.provider,
-      options: {
-        scope: metadata.scope?.value ?? this.myOptions.defaultScope,
-      },
-      dependencies: metadata.dependencies,
-    };
-
-    // Register the class itself
-    this.myTokenRegistry.put(Class, registration);
-
-    // Register additional aliasing tokens specified via class decorators.
-    // These tokens will point to the original class token and will have the same scope.
-    for (const aliasToken of metadata.tokenRef.getRefTokens()) {
-      this.myTokenRegistry.put(aliasToken, {
-        name: name,
-        provider: {
-          useExisting: [Class, name],
-        },
-      });
-    }
-
-    // Eager-instantiate only if the class is container-scoped.
-    // Note that we are comparing the scope using the registration configured just above,
-    // which takes into account both the metadata and the container option as a fallback.
-    if (metadata.eagerInstantiate && registration.options?.scope === "Container") {
-      this.resolveProviderValue(Class, registration);
-    }
-  }
-
   private registerToken<T>(token: Token<T>, provider: Provider<T>, options?: RegistrationOptions): void {
     const name = provider.name;
-    check(name === undefined || name.trim(), `name qualifier for token ${getTokenName(token)} must not be empty`);
+    check(name === undefined || name.trim(), () => `name qualifier for token ${getTokenName(token)} must not be empty`);
 
     if (isClassProvider(provider)) {
       const metadata = getMetadata(provider.useClass);
