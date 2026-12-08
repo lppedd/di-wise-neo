@@ -101,29 +101,13 @@ export class ContainerImpl implements Container {
   getAllCached<T>(token: Token<T>): T[] {
     this.checkDisposed();
     const registrations = this.myTokenRegistry.getAll(token);
-    const values = new Set<T>();
-
-    for (const { valueRef } of registrations) {
-      if (valueRef) {
-        values.add(valueRef.current);
-      }
-    }
-
-    return [...values];
+    return this.getCachedValues(registrations);
   }
 
   resetRegistry(): unknown[] {
     this.checkDisposed();
     const [, registrations] = this.myTokenRegistry.deleteAll();
-    const values = new Set<unknown>();
-
-    for (const { valueRef } of registrations) {
-      if (valueRef) {
-        values.add(valueRef.current);
-      }
-    }
-
-    return [...values];
+    return this.getCachedValues(registrations);
   }
 
   isRegistered<T>(token: Token<T>, name?: string): boolean {
@@ -157,15 +141,7 @@ export class ContainerImpl implements Container {
   unregister<T>(token: Token<T>, name?: string): T[] {
     this.checkDisposed();
     const registrations = this.myTokenRegistry.delete(token, name);
-    const values = new Set<T>();
-
-    for (const { valueRef } of registrations) {
-      if (valueRef) {
-        values.add(valueRef.current);
-      }
-    }
-
-    return [...values];
+    return this.getCachedValues(registrations);
   }
 
   resolve<T>(token: Token<T>, name?: string): T {
@@ -584,6 +560,19 @@ export class ContainerImpl implements Container {
     for (const hook of this.myHookRegistry.get()) {
       hook.onDispose?.(values);
     }
+  }
+
+  // Returns the distinct values cached by the given registrations
+  private getCachedValues<T>(registrations: Registration<T>[]): T[] {
+    const values = new Set<T>();
+
+    for (const { valueRef } of registrations) {
+      if (valueRef) {
+        values.add(valueRef.current);
+      }
+    }
+
+    return [...values];
   }
 
   private checkDisposed(): void {
