@@ -389,7 +389,7 @@ export class ContainerImpl implements Container {
     check(false, "internal: unexpected ExistingProvider");
   }
 
-  private resolveScopedValue<T>(token: Token<T>, registration: Registration<T>, factory: (...args: any[]) => T): T {
+  private resolveScopedValue<T>(token: Token<T>, registration: Registration<T>, factory: (args: any[]) => T): T {
     let context = useInjectionContext();
 
     if (!context || context.container !== this) {
