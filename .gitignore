@@ -1,5 +1,6 @@
 .idea/*
 
+plans/
 coverage/
 dist/
 docs/
