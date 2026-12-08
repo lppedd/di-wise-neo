@@ -24,6 +24,7 @@ import {
   optionalAll,
   ResolutionScoped,
   Scoped,
+  setClassIdentityMapping,
   tokenRef,
   TransientScoped,
 } from "..";
@@ -350,6 +351,25 @@ describe("Container", () => {
 
     assert(Array.isArray(wizardInstance.spells), "spells should be an array");
     expect(wizardInstance.spells).toHaveLength(0);
+  });
+
+  it("should perform constructor injection with @Optional and a token reference", () => {
+    class Wizard {
+      constructor(
+        @Optional(tokenRef(() => Wand)) readonly wand: Wand | undefined,
+        @Optional(tokenRef(() => Spell)) readonly spell: string | undefined,
+      ) {}
+    }
+
+    class Wand {}
+    const Spell = createType<string>("Spell");
+
+    container.register(Wand);
+    container.register(Wizard);
+
+    const wizard = container.resolve(Wizard);
+    expect(wizard.wand).toBeInstanceOf(Wand);
+    expect(wizard.spell).toBeUndefined();
   });
 
   it("should perform method injection with @Inject and @InjectAll", () => {
@@ -743,6 +763,25 @@ describe("Container", () => {
     expect(container.resolveAll(Env)).toEqual(["production", "staging"]);
   });
 
+  it("should fall back to the parent after unregistering the last named registration", () => {
+    const Env = createType<string>("Env");
+    container.register(Env, { useValue: "parent", name: "env" });
+
+    const child = container.createChild();
+    child.register(Env, { useValue: "child", name: "env" });
+    expect(child.resolve(Env, "env")).toBe("child");
+
+    // Removing the only registration must drop the token entirely from the child,
+    // otherwise an empty registration list would shadow the parent's registration.
+    // Values provided via ValueProvider are not returned, hence the empty array.
+    expect(child.unregister(Env, "env")).toEqual([]);
+    expect(child.isRegistered(Env, "env")).toBe(true);
+    expect(child.resolve(Env, "env")).toBe("parent");
+    expect(child.resolveAll(Env)).toEqual(["parent"]);
+
+    void child.dispose();
+  });
+
   it("should throw when the token is not registered", () => {
     const Env = createType<string>("Env");
 
@@ -787,6 +826,40 @@ describe("Container", () => {
     // An anonymous/unnamed class
     expect(() => container.resolve(class {})).toThrowErrorMatchingInlineSnapshot(
       `[Error: [di-wise-neo] unregistered token <unnamed>]`,
+    );
+  });
+
+  it("should report non-Error causes in error messages", () => {
+    const Spell = createType<string>("Spell");
+    container.register(Spell, {
+      useFactory: () => {
+        // eslint-disable-next-line @typescript-eslint/only-throw-error
+        throw "not an error";
+      },
+    });
+
+    expect(() => container.resolve(Spell)).toThrowErrorMatchingInlineSnapshot(
+      `
+      [Error: [di-wise-neo] failed to resolve token Type<Spell>
+        [cause] not an error]
+      `,
+    );
+  });
+
+  it("should report undefined tokens in error messages", () => {
+    class Wizard {
+      // Simulates a forward reference to a token that is not initialized yet
+      constructor(@Inject(tokenRef(() => undefined as any)) readonly wand: unknown) {}
+    }
+
+    container.register(Wizard);
+
+    expect(() => container.resolve(Wizard)).toThrowErrorMatchingInlineSnapshot(
+      `
+      [Error: [di-wise-neo] failed to resolve token Wizard
+        [cause] failed to resolve dependency for Wizard(parameter #0: <undefined token>)
+        [cause] token passed to @Inject was undefined (possible circular imports)]
+      `,
     );
   });
 
@@ -898,10 +971,12 @@ describe("Container", () => {
     }
 
     // The instantiation error must be reported as a resolution error
-    expect(() => container.resolve(BrokenWand)).toThrowErrorMatchingInlineSnapshot(`
+    expect(() => container.resolve(BrokenWand)).toThrowErrorMatchingInlineSnapshot(
+      `
       [Error: [di-wise-neo] failed to resolve token BrokenWand
         [cause] broken]
-    `);
+      `,
+    );
   });
 
   it("should throw when conflicting class scopes are set by decorators", () => {
@@ -937,6 +1012,32 @@ describe("Container", () => {
       `
       [Error: [di-wise-neo] class Wizard: scope Container was already set by @EagerInstantiate,
         but @Scoped is trying to set a conflicting scope Transient.
+        Only one decorator should set the class scope, or all must use the same value.]
+      `,
+    );
+  });
+
+  it("should report the conflicting @Scoped value in error messages", () => {
+    expect(() => {
+      @ContainerScoped
+      @Scoped("Resolution") // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      class Wizard {}
+    }).toThrowErrorMatchingInlineSnapshot(
+      `
+      [Error: [di-wise-neo] class Wizard: scope Resolution was already set by @Scoped(Resolution),
+        but @ContainerScoped is trying to set a conflicting scope Container.
+        Only one decorator should set the class scope, or all must use the same value.]
+      `,
+    );
+
+    expect(() => {
+      @EagerInstantiate
+      @Scoped("Transient") // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      class Wizard {}
+    }).toThrowErrorMatchingInlineSnapshot(
+      `
+      [Error: [di-wise-neo] class Wizard: scope Transient was already set by @Scoped(Transient),
+        but @EagerInstantiate is trying to set a conflicting scope Container.
         Only one decorator should set the class scope, or all must use the same value.]
       `,
     );
@@ -1490,6 +1591,39 @@ describe("Container", () => {
     expect(Wizard.tag).toBe("Wizard");
   });
 
+  it("should instantiate the transformed class registered via setClassIdentityMapping", () => {
+    const Name = createType<string>("Name");
+
+    // Simulates a third-party class decorator that replaces the class with an extender
+    function Decorate<T extends new (...args: any[]) => object>(Class: T): T {
+      const Extended = class extends Class {
+        decorated = true;
+      };
+
+      setClassIdentityMapping(Extended, Class);
+      return Extended;
+    }
+
+    // The method parameter decorator creates the metadata for the original class
+    // before the class decorator registers the identity mapping
+    @Decorate
+    class Wizard {
+      decorated = false;
+      name?: string;
+
+      setName(@Inject(Name) name: string): void {
+        this.name = name;
+      }
+    }
+
+    container.register(Name, { useValue: "Harry" });
+    container.register(Wizard);
+
+    const wizard = container.resolve(Wizard);
+    expect(wizard.decorated).toBe(true);
+    expect(wizard.name).toBe("Harry");
+  });
+
   it("should dispose itself and its registrations", () => {
     @Scoped("Container")
     class Wand {
@@ -1552,5 +1686,39 @@ describe("Container", () => {
     // We can call dispose as many times as we want
     void container.dispose();
     void container.dispose();
+  });
+  it("should collect synchronous and asynchronous dispose results", async () => {
+    @Scoped("Container")
+    class SyncThrowing {
+      dispose(): void {
+        throw new Error("sync dispose failure");
+      }
+    }
+
+    @Scoped("Container")
+    class AsyncDisposable {
+      disposed = false;
+
+      async dispose(): Promise<void> {
+        await Promise.resolve();
+        this.disposed = true;
+      }
+    }
+
+    const container = createContainer();
+    container.register(SyncThrowing);
+    container.register(AsyncDisposable);
+    container.resolve(SyncThrowing);
+    const asyncDisposable = container.resolve(AsyncDisposable);
+
+    // A synchronous throw must not prevent other values from being disposed,
+    // and must be surfaced as a rejected promise instead
+    const results = await Promise.allSettled(container.dispose());
+    expect(results).toEqual([
+      { status: "rejected", reason: new Error("sync dispose failure") },
+      { status: "fulfilled", value: undefined },
+    ]);
+
+    expect(asyncDisposable.disposed).toBe(true);
   });
 });

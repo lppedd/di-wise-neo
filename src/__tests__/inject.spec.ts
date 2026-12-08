@@ -17,7 +17,7 @@ import {
   Optional,
   optional,
   optionalBy,
-  Scoped
+  Scoped,
 } from "..";
 import { useInjectionContext } from "../injectionContext";
 
@@ -70,6 +70,14 @@ describe("inject", () => {
       const myFun = (): void => assertInjectionContext(myFun);
       myFun();
     }).toThrowErrorMatchingInlineSnapshot(`[Error: [di-wise-neo] myFun() can only be invoked within an injection context]`);
+
+    expect(() => assertInjectionContext(function () {})).toThrowErrorMatchingInlineSnapshot(
+      `[Error: [di-wise-neo] <unnamed>() can only be invoked within an injection context]`,
+    );
+
+    expect(() => assertInjectionContext("myString")).toThrowErrorMatchingInlineSnapshot(
+      `[Error: [di-wise-neo] myString can only be invoked within an injection context]`,
+    );
 
     expect(() => {
       const injector = container.resolve(Injector);

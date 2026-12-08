@@ -29,5 +29,11 @@ describe("Type", () => {
 
     class MyClass {}
     expect(getTypeName(new MyClass())).toBe("MyClass");
+
+    // Objects without a named constructor (other than Object) fall back to typeof
+    expect(getTypeName({})).toBe("object");
+    expect(getTypeName(Object.create(null))).toBe("object");
+    expect(getTypeName(new (class {})())).toBe("object");
+    expect(getTypeName(Object.create({ constructor: 1 }))).toBe("object");
   });
 });
