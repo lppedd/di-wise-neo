@@ -39,6 +39,7 @@
   ```
 
 - Performed various internal cleanups to improve readability and maintainability.
+- Revisited the documentation to cover missing topics and fix outdated statements.
 
 ## 0.27.0
 
