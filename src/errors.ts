@@ -83,10 +83,12 @@ function isError(value: any): value is Error {
   return value?.stack && typeof value?.message === "string";
 }
 
+const TAG = "[di-wise-neo]";
+
 function tag(message: string): string {
-  return `[di-wise-neo] ${message}`;
+  return `${TAG} ${message}`;
 }
 
 function untag(message: string): string {
-  return message.startsWith("[di-wise-neo]") ? message.substring(13).trimStart() : message;
+  return message.startsWith(TAG) ? message.substring(TAG.length).trimStart() : message;
 }
