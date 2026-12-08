@@ -54,7 +54,7 @@ export function throwParameterResolutionError(
 
 // @internal
 export function getLocation(ctor: Constructor<object>, methodKey?: string | symbol): string {
-  const ctorName = ctor.name || "<unnamed>";
+  const ctorName = getTokenName(ctor);
   return methodKey ? `${ctorName}.${String(methodKey)}` : ctorName;
 }
 
@@ -70,7 +70,7 @@ export function getTokenName(token: Token<any>): string {
 
 // @internal
 export function getFullTokenName([token, name]: TokenInfo): string {
-  const tokenName = token ? token.name || "<unnamed>" : "<undefined token>";
+  const tokenName = token ? getTokenName(token) : "<undefined token>";
   return name !== undefined ? `${tokenName}['${name}']` : tokenName;
 }
 
