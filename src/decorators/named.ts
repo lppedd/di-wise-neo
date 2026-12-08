@@ -29,8 +29,10 @@ export function Named<This extends object>(name: string): ClassDecorator<This> &
       // The decorator has been applied to the class
       const Class = target as Constructor<This>;
       const metadata = getMetadata(Class);
-      const className = getTokenName(Class);
-      check(metadata.name === undefined, `multiple @Named decorators on class ${className}, but only one is allowed`);
+      check(metadata.name === undefined, () => {
+        const className = getTokenName(Class);
+        return `multiple @Named decorators on class ${className}, but only one is allowed`;
+      });
       metadata.name = name;
     } else {
       // The decorator has been applied to a method parameter

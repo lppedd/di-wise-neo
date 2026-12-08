@@ -43,7 +43,7 @@ export const [provideInjectionContext, useInjectionContext] = createInjectionCon
 // @internal
 export function ensureInjectionContext(name: string): InjectionContext {
   const context = useInjectionContext();
-  check(context, `${name} can only be invoked within an injection context`);
+  check(context, () => `${name} can only be invoked within an injection context`);
   return context;
 }
 

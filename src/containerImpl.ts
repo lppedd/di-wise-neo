@@ -260,7 +260,7 @@ export class ContainerImpl implements Container {
     } else {
       if (isExistingProvider(provider)) {
         const [targetToken] = this.getTargetToken(provider);
-        check(token !== targetToken, `token ${getTokenName(token)} cannot alias itself via useExisting`);
+        check(token !== targetToken, () => `token ${getTokenName(token)} cannot alias itself via useExisting`);
       }
 
       this.myTokenRegistry.put(token, {
@@ -533,7 +533,7 @@ export class ContainerImpl implements Container {
   // Call context: decorator-based injection
   private resolveDependency(dependency: MethodDependency, instance?: any): any {
     const token = dependency.tokenRef!.getRefToken();
-    check(token, `token passed to @${dependency.appliedBy} was undefined (possible circular imports)`);
+    check(token, () => `token passed to @${dependency.appliedBy} was undefined (possible circular imports)`);
     const name = dependency.name;
 
     switch (dependency.appliedBy) {
