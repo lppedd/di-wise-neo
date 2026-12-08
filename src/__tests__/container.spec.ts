@@ -25,7 +25,7 @@ import {
   ResolutionScoped,
   Scoped,
   tokenRef,
-  TransientScoped
+  TransientScoped,
 } from "..";
 import { useInjectionContext } from "../injectionContext";
 
@@ -867,6 +867,41 @@ describe("Container", () => {
     container.resetRegistry();
     container.register(Wand, { useClass: Wand });
     expect(isInstantiated).toBe(true);
+  });
+
+  it("should not eager-instantiate @EagerInstantiate classes while auto-registering them", () => {
+    let instances = 0;
+
+    @EagerInstantiate
+    @AutoRegister
+    class Wand {
+      constructor() {
+        instances++;
+      }
+    }
+
+    // The class is instantiated once by the resolution, not by the auto-registration
+    const wand = container.resolve(Wand);
+    expect(instances).toBe(1);
+    expect(container.resolve(Wand)).toBe(wand);
+
+    // Explicit registrations must still eager-instantiate the class
+    createContainer().register(Wand);
+    expect(instances).toBe(2);
+
+    @EagerInstantiate
+    @AutoRegister
+    class BrokenWand {
+      constructor() {
+        throw new Error("broken");
+      }
+    }
+
+    // The instantiation error must be reported as a resolution error
+    expect(() => container.resolve(BrokenWand)).toThrowErrorMatchingInlineSnapshot(`
+      [Error: [di-wise-neo] failed to resolve token BrokenWand
+        [cause] broken]
+    `);
   });
 
   it("should throw when conflicting class scopes are set by decorators", () => {
