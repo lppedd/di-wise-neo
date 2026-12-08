@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.28.0
+
+- Fixed an issue where `Container.unregister` removed all registrations of a token
+  when the passed name did not match any of them.
+
+  ```ts
+  container.register(IEnv, { useValue: "production" });
+  container.register(IEnv, { useValue: "staging", name: "staging" });
+
+  container.unregister(IEnv, "development"); // Previously removed both registrations, now removes nothing
+  container.isRegistered(IEnv);              // Previously false, now correctly true
+  ```
+
+- Fixed an issue where an explicit `undefined` registration scope overrode the scope declared
+  with class decorators (e.g., `@ContainerScoped`), and prevented `@EagerInstantiate` classes
+  from being instantiated.
+
+  ```ts
+  @ContainerScoped
+  class Wizard {
+    // ...
+  }
+
+  container.register(Wizard, { useClass: Wizard }, { scope: undefined });
+  container.resolve(Wizard) === container.resolve(Wizard); // Previously false, now correctly true
+  ```
+
+- Fixed an issue where resolving a name not registered in a child container did not fall back
+  to parent containers if the child container had other registrations for the same token.
+
+  ```ts
+  parent.register(IEnv, { useValue: "staging", name: "staging" });
+
+  const child = parent.createChild();
+  child.register(IEnv, { useValue: "test" });
+  child.resolve(IEnv, "staging"); // Previously threw an error, now correctly resolves "staging"
+  ```
+
+- Performed various internal cleanups to improve readability and maintainability.
+
 ## 0.27.0
 
 - Removed the previously [deprecated](#0260) `@Injectable` decorator, in favor of `@Alias`.
