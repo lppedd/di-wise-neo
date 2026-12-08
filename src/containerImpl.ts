@@ -289,9 +289,10 @@ export class ContainerImpl implements Container {
         name: effectiveName,
         provider: metadata.provider,
         options: {
-          // Explicit registration options override what is specified via class decorators (e.g., @Scoped)
-          scope: metadata.scope?.value ?? this.myOptions.defaultScope,
           ...options,
+          // An explicit registration scope overrides what is specified via class decorators (e.g., @Scoped).
+          // Note that an undefined scope must not override the decorator's scope.
+          scope: options?.scope ?? metadata.scope?.value ?? this.myOptions.defaultScope,
         },
         dependencies: metadata.dependencies,
       };

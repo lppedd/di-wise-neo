@@ -636,6 +636,31 @@ describe("Container", () => {
     expect(registration.options?.scope).toBe("Transient");
   });
 
+  it("should keep the class decorator scope when registration options set an undefined scope", () => {
+    @ContainerScoped
+    class Wizard {}
+
+    container.register(Wizard, { useClass: Wizard }, { scope: undefined });
+
+    const registration = container.registry.get(Wizard)!;
+    expect(registration.options?.scope).toBe("Container");
+    expect(container.resolve(Wizard)).toBe(container.resolve(Wizard));
+  });
+
+  it("should eager-instantiate when registration options set an undefined scope", () => {
+    let isInstantiated = false;
+
+    @EagerInstantiate
+    class Wand {
+      constructor() {
+        isInstantiated = true;
+      }
+    }
+
+    container.register(Wand, { useClass: Wand }, { scope: undefined });
+    expect(isInstantiated).toBe(true);
+  });
+
   it("should unregister tokens", () => {
     const Env = createType<string>("Env");
 
