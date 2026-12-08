@@ -14,7 +14,7 @@ export interface ConstructorProvider<Instance extends object> {
 
 // @internal
 export type RegistrationProvider<Value> =
-  | ConstructorProvider<Value & object>
+  | ConstructorProvider<Value & object> //
   | FactoryProvider<Value>
   | ValueProvider<Value>
   | ExistingProvider<Value>;
@@ -104,23 +104,39 @@ export class TokenRegistry {
     const registrations = this.myRegistrations.get(token);
 
     if (!registrations) {
+      // The token is not registered in this registry, so there is nothing to remove
       return [];
     }
 
     if (name !== undefined) {
+      // Partition the registrations into the ones matching the name (to be removed)
+      // and the ones not matching it (to be kept).
+      // Note that 'removed' contains at most one registration, as names are unique per token (see put).
       const removed: Registration<T>[] = [];
-      const updated: Registration<T>[] = [];
+      const kept: Registration<T>[] = [];
 
       for (const registration of registrations) {
-        (registration.name === name ? removed : updated).push(registration);
+        if (registration.name === name) {
+          removed.push(registration);
+        } else {
+          kept.push(registration);
+        }
       }
 
-      if (removed.length > 0) {
-        this.myRegistrations.set(token, updated);
-        return removed;
+      if (kept.length > 0) {
+        this.myRegistrations.set(token, kept);
+      } else {
+        // No registrations are left, so drop the token entry entirely instead of keeping an empty array.
+        // An empty array would still be considered as "registered" by getAllFromParent,
+        // and would prevent the lookup from falling back to the parent registry.
+        this.myRegistrations.delete(token);
       }
+
+      // Empty if no registration matched the name, in which case the registry is left unchanged
+      return removed;
     }
 
+    // No name was passed, so remove all registrations of the token
     this.myRegistrations.delete(token);
     return registrations;
   }

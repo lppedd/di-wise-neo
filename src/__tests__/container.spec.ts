@@ -672,6 +672,19 @@ describe("Container", () => {
     expect(container.isRegistered(Product)).toBe(false);
   });
 
+  it("should not unregister anything when the name does not match any registration", () => {
+    const Env = createType<string>("Env");
+
+    container.register(Env, { useValue: "production" });
+    container.register(Env, { useValue: "staging", name: "staging" });
+
+    expect(container.unregister(Env, "development")).toEqual([]);
+    expect(container.isRegistered(Env)).toBe(true);
+    expect(container.isRegistered(Env, "staging")).toBe(true);
+    expect(container.resolve(Env)).toBe("staging");
+    expect(container.resolveAll(Env)).toEqual(["production", "staging"]);
+  });
+
   it("should throw when the token is not registered", () => {
     const Env = createType<string>("Env");
 
