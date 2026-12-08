@@ -186,7 +186,7 @@ export class ContainerImpl implements Container {
     }
 
     this.myChildren.clear();
-    this.myParent?.myChildren?.delete(this);
+    this.myParent?.myChildren.delete(this);
 
     const [, registrations] = this.myTokenRegistry.deleteAll();
     const disposeUnmanaged = this.myOptions.disposeUnmanaged;
