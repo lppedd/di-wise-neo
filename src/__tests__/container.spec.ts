@@ -89,6 +89,39 @@ describe("Container", () => {
     expect(child.parent).toBe(parent);
   });
 
+  it("should fall back to parent containers when resolving a name not registered in the child", () => {
+    const Env = createType<string>("Env");
+    const parent = createContainer();
+    parent.register(Env, { useValue: "production" });
+    parent.register(Env, { useValue: "parent-staging", name: "staging" });
+    parent.register(Env, { useValue: "parent-development", name: "development" });
+
+    const child = parent.createChild();
+    child.register(Env, { useValue: "test" });
+    child.register(Env, { useValue: "child-development", name: "development" });
+
+    // The name is not registered in the child, so it must be looked up in the parent
+    expect(child.isRegistered(Env, "staging")).toBe(true);
+    expect(child.resolve(Env, "staging")).toBe("parent-staging");
+    expect(child.tryResolve(Env, "staging")).toBe("parent-staging");
+
+    // The name is registered in both containers, so the child registration wins
+    expect(child.resolve(Env, "development")).toBe("child-development");
+
+    // The name is not registered anywhere
+    expect(child.isRegistered(Env, "unknown")).toBe(false);
+    expect(child.tryResolve(Env, "unknown")).toBeUndefined();
+
+    // Unnamed lookups are unchanged: child registrations shadow the parent ones
+    expect(child.resolve(Env)).toBe("child-development");
+    expect(child.resolveAll(Env)).toEqual(["test", "child-development"]);
+
+    // Aliases pointing to a name registered only in the parent must be resolved too
+    const StagingEnv = createType<string>("StagingEnv");
+    child.register(StagingEnv, { useExisting: [Env, "staging"] });
+    expect(child.resolve(StagingEnv)).toBe("parent-staging");
+  });
+
   it("should get the cached values but keep the registrations", () => {
     @Scoped("Container")
     class Wizard {}

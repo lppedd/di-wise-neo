@@ -167,14 +167,32 @@ export class TokenRegistry {
   }
 
   private getAllFromParent<T>(token: Token<T>, name?: string): Registration<T>[] {
-    let registrations = this.myRegistrations.get(token) || this.myParent?.getAllFromParent(token, name);
+    // Look up the token in this registry first
+    const registrations = this.myRegistrations.get(token);
 
-    if (registrations && name !== undefined) {
-      registrations = registrations.filter((r) => r.name === name);
-      check(registrations.length < 2, `internal: multiple registrations with name '${name}'`);
+    if (registrations) {
+      if (name === undefined) {
+        // No name was passed, so all registrations of the token in this registry are returned.
+        // They shadow the registrations of the same token in parent registries, if any.
+        return registrations;
+      }
+
+      // A name was passed, so only the registration with that name is of interest.
+      // Names are unique per token within the same registry (see put).
+      const named = registrations.filter((r) => r.name === name);
+      check(named.length < 2, `internal: multiple registrations with name '${name}'`);
+
+      if (named.length > 0) {
+        return named;
+      }
+
+      // This registry has registrations for the token, but none with that name,
+      // so the lookup must continue in parent registries
     }
 
-    return registrations ?? [];
+    // The token, or the token with that name, is not registered in this registry,
+    // so delegate the lookup to the parent registry, if any
+    return this.myParent?.getAllFromParent(token, name) ?? [];
   }
 }
 
