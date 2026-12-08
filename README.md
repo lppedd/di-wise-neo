@@ -229,15 +229,24 @@ but the next call creates a new one:
 @ResolutionScoped
 export class OperationLog { /* ... */ }
 
+export class FileWriter {
+  readonly log = inject(OperationLog);
+}
+
 export class SaveCommand {
   readonly log = inject(OperationLog);
-  readonly store = inject(SecretStore); // SecretStore injects OperationLog as well
+  readonly writer = inject(FileWriter);
 }
+
+const container = createContainer();
+container.register(OperationLog)
+         .register(FileWriter)
+         .register(SaveCommand);
 
 const first = container.resolve(SaveCommand);
 const second = container.resolve(SaveCommand);
 
-first.log === first.store.log;  // true, same resolve call
+first.log === first.writer.log; // true, same resolve call
 first.log === second.log;       // false, different resolve calls
 ```
 
@@ -626,37 +635,47 @@ this.injector.runInContext(() => {
 
 ### Circular dependencies
 
-When two classes depend on each other, the container cannot construct either of them,
-and resolution fails with an error describing the dependency path:
+Sometimes two classes need each other. For example, an editor owns a toolbar,
+and the toolbar needs the editor to run its actions:
 
-> circular dependency detected while resolving ExtensionContext → SecretStore → ExtensionContext
+```ts
+export class Toolbar {
+  readonly editor = inject(Editor);
+}
+
+export class Editor {
+  readonly toolbar = inject(Toolbar);
+}
+```
+
+The container cannot construct either of them because each one must exist before the other.
+Resolving `Editor` fails with an error describing the dependency cycle:
+
+```text
+[di-wise-neo] failed to resolve token Editor
+  [cause] failed to resolve token Toolbar
+  [cause] failed to resolve token Editor
+  [cause] circular dependency detected while resolving Editor → Toolbar → Editor
+```
 
 The `injectBy(this, T)` and `optionalBy(this, T)` functions solve this problem.
 They work like `inject` and `optional`, but also tell the container which instance
 is being constructed, so that it can be handed to the classes depending on it:
 
 ```ts
-export class SecretStore {
-  readonly context = inject(ExtensionContext);
-
-  /* ... */
-}
-
-export class ExtensionContext {
-  // SecretStore receives this very ExtensionContext instance,
+export class Editor {
+  // Toolbar receives this very Editor instance,
   // even though its construction has not completed yet
-  readonly store = injectBy(this, SecretStore);
-
-  /* ... */
+  readonly toolbar = injectBy(this, Toolbar);
 }
 ```
 
-Note that this works when the resolution starts from `ExtensionContext`.
-If `SecretStore` may be resolved first, it should use `injectBy` as well.
+Note that this works when the resolution starts from `Editor`.
+If `Toolbar` may be resolved first, it should use `injectBy` as well.
 
 > [!WARNING]
 > The instance passed via `this` is not fully constructed yet. Avoid accessing its members
-> while constructing the dependent class (e.g., in `SecretStore`'s constructor).
+> while constructing the dependent class (e.g., in `Toolbar`'s constructor).
 
 Decorator-based injection cannot resolve circular dependencies, as `this` is not available
 to parameter decorators.
@@ -736,7 +755,7 @@ export class ExtensionContext {
 Sometimes you may need to reference a token or class declared later in the file.  
 Normally, attempting to do that would result in a `ReferenceError`:
 
-> ReferenceError: Cannot access 'IStore' before initialization
+> `ReferenceError: Cannot access 'IStore' before initialization`
 
 We can work around this problem by using the `tokenRef` helper function:
 
@@ -746,6 +765,9 @@ export class ExtensionContext {
 
   /* ... */
 }
+
+// Declared after ExtensionContext
+const IStore = createType<Store>("Store");
 ```
 
 ## Behavioral decorators
@@ -892,6 +914,9 @@ If an alias token is declared later in the file, use the [`tokenRef`](#forward-r
 export class SecretStore implements Store {
   /* ... */
 }
+
+// Declared after SecretStore
+const IStore = createType<Store>("Store");
 ```
 
 ## Disposal
@@ -923,14 +948,12 @@ Values that are not cached by the container - that is, **Transient** and **Resol
 values - are not disposed. Their lifecycle is up to you.
 
 `dispose()` functions may also be asynchronous. The container does not wait for them
-but returns all disposals as an array of promises, which you can await if needed:
+but returns all disposals as an array of promises. Similarly, errors thrown by `dispose()`
+functions are not rethrown but returned as rejected promises. Make sure to handle them:
 
 ```ts
 await Promise.allSettled(container.dispose());
 ```
-
-Similarly, errors thrown by `dispose()` functions are not rethrown. They are returned
-as rejected promises, so make sure to handle them.
 
 ### Unmanaged values
 
