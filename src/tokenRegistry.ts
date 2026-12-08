@@ -77,7 +77,7 @@ export class TokenRegistry {
   getAll<T>(token: Token<T>, name?: string): Registration<T>[] {
     // Internal registrations cannot have a name
     const internal = name !== undefined ? undefined : internals.get(token);
-    return (internal && [internal]) || this.getAllFromParent(token, name);
+    return (internal && [internal]) || this.lookup(token, name);
   }
 
   put<T>(token: Token<T>, registration: Registration<T>): void;
@@ -127,8 +127,8 @@ export class TokenRegistry {
         this.myRegistrations.set(token, kept);
       } else {
         // No registrations are left, so drop the token entry entirely instead of keeping an empty array.
-        // An empty array would still be considered as "registered" by getAllFromParent,
-        // and would prevent the lookup from falling back to the parent registry.
+        // An empty array would still be considered as "registered" by lookup,
+        // and would prevent it from falling back to the parent registry.
         this.myRegistrations.delete(token);
       }
 
@@ -166,7 +166,7 @@ export class TokenRegistry {
     return [...values];
   }
 
-  private getAllFromParent<T>(token: Token<T>, name?: string): Registration<T>[] {
+  private lookup<T>(token: Token<T>, name?: string): Registration<T>[] {
     // Look up the token in this registry first
     const registrations = this.myRegistrations.get(token);
 
@@ -192,7 +192,7 @@ export class TokenRegistry {
 
     // The token, or the token with that name, is not registered in this registry,
     // so delegate the lookup to the parent registry, if any
-    return this.myParent?.getAllFromParent(token, name) ?? [];
+    return this.myParent?.lookup(token, name) ?? [];
   }
 }
 
