@@ -212,7 +212,8 @@ container.register(/* ... */);
 ```
 
 An explicit **scope** can be specified using the third argument, when applicable.  
-If omitted, the default scope is **Transient**.
+If omitted, the scope is taken from the class's scope decorator (see [`@Scoped`](#scoped)), if any,
+or from the container's `defaultScope` option, which is **Transient** unless configured otherwise.
 
 ```ts
 container.register(token, provider, { scope: "Resolution" });
@@ -333,7 +334,7 @@ export class ExtensionContext {
 }
 ```
 
-### `optional<T>(Token): T`
+### `optional<T>(Token): T | undefined`
 
 Injects the value associated with a token, or `undefined` if the token is not
 registered in the container.
@@ -451,7 +452,7 @@ export class ExtensionContext {
 
 ## Behavioral decorators
 
-The library includes four behavioral decorators that influence how classes are registered in the container.
+The library includes behavioral decorators that influence how classes are registered in the container.
 These decorators attach metadata to the class type, which is then interpreted by the container during registration.
 
 ### `@Scoped`
@@ -605,4 +606,4 @@ All credits to the original author for focusing on a clean architecture and on c
 [di-wise-neo]: https://lppedd.github.io/di-wise-neo
 [reflect-metadata]: https://github.com/microsoft/reflect-metadata
 [esbuild-issue]: https://github.com/evanw/esbuild/issues/257
-[source-container]: https://github.com/lppedd/di-wise-neo/blob/main/src/container.ts#L29
+[source-container]: https://github.com/lppedd/di-wise-neo/blob/main/src/container.ts#L75
