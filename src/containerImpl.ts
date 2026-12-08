@@ -74,7 +74,7 @@ export class ContainerImpl implements Container {
     return this.myDisposed;
   }
 
-  createChild(options?: Partial<ChildContainerOptions>): Container {
+  createChild(options?: ChildContainerOptions): Container {
     this.checkDisposed();
     const container = new ContainerImpl(this, {
       defaultScope: options?.defaultScope ?? this.myOptions.defaultScope,
