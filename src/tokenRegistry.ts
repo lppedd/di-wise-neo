@@ -90,8 +90,8 @@ export class TokenRegistry {
       const name = registration.name;
 
       if (name !== undefined) {
-        const existing = registrations.filter((r) => r.name === name);
-        check(existing.length === 0, `token ${getFullTokenName([token, name])} is already registered`);
+        const exists = registrations.some((r) => r.name === name);
+        check(!exists, () => `token ${getFullTokenName([token, name])} is already registered`);
       }
     } else {
       this.myRegistrations.set(token, (registrations = []));
