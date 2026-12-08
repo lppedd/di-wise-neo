@@ -12,11 +12,9 @@ import {
   type TokenInfo,
 } from "./errors";
 import { HookRegistry } from "./hookRegistry";
-import { injectAll } from "./injectAll";
 import { injectBy } from "./injectBy";
 import { createResolution, provideInjectionContext, useInjectionContext } from "./injectionContext";
 import { getMetadata } from "./metadata";
-import { optionalAll } from "./optionalAll";
 import { optionalBy } from "./optionalBy";
 import {
   type ExistingProvider,
@@ -540,11 +538,11 @@ export class ContainerImpl implements Container {
       case "Inject":
         return instance ? injectBy(instance, token, name) : this.resolve(token, name);
       case "InjectAll":
-        return instance ? injectAll(token) : this.resolveAll(token);
+        return this.resolveAll(token);
       case "Optional":
         return instance ? optionalBy(instance, token, name) : this.tryResolve(token, name);
       case "OptionalAll":
-        return instance ? optionalAll(token) : this.tryResolveAll(token);
+        return this.tryResolveAll(token);
       case undefined:
         check(false, "internal: unexpected undefined appliedBy");
     }
