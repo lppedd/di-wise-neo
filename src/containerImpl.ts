@@ -413,11 +413,11 @@ export class ContainerImpl implements Container {
     }
 
     const scope = registration.options?.scope ?? this.myOptions.defaultScope;
-    const cleanups = [
-      provideInjectionContext(context),
-      resolution.tokens.push(token) && (() => resolution.tokens.pop()),
-      !isBuilder(provider) && resolution.stack.push(provider, { provider, scope }),
-    ];
+    const restoreContext = provideInjectionContext(context);
+    resolution.tokens.push(token);
+
+    // Builders (see build) are not tracked in the resolution stack
+    const popFrame = isBuilder(provider) ? () => {} : resolution.stack.push(provider, { provider, scope });
 
     try {
       switch (scope) {
@@ -455,7 +455,9 @@ export class ContainerImpl implements Container {
         }
       }
     } finally {
-      cleanups.forEach((cleanup) => cleanup && cleanup());
+      popFrame();
+      resolution.tokens.pop();
+      restoreContext();
     }
   }
 
