@@ -1117,6 +1117,37 @@ describe("Container", () => {
     }).toThrowErrorMatchingInlineSnapshot(`[Error: [di-wise-neo] name qualifier for token Wizard must not be empty]`);
   });
 
+  it("should throw when a provider does not specify exactly one kind", () => {
+    class Wizard {}
+    const IWizard = createType<Wizard>("Wizard");
+
+    expect(() => {
+      // @ts-expect-error mixing provider kinds is rejected at compile time too
+      container.register(IWizard, { useClass: Wizard, useValue: new Wizard() });
+    }).toThrowErrorMatchingInlineSnapshot(
+      `[Error: [di-wise-neo] provider for token Type<Wizard> must specify exactly one kind, but found [useClass, useValue]]`,
+    );
+
+    expect(() => {
+      // @ts-expect-error mixing provider kinds is rejected at compile time too
+      container.register(IWizard, { useValue: new Wizard(), useExisting: Wizard });
+    }).toThrowErrorMatchingInlineSnapshot(
+      `[Error: [di-wise-neo] provider for token Type<Wizard> must specify exactly one kind, but found [useValue, useExisting]]`,
+    );
+
+    expect(() => {
+      // @ts-expect-error a provider kind is required
+      container.register(IWizard, {});
+    }).toThrowErrorMatchingInlineSnapshot(
+      `[Error: [di-wise-neo] provider for token Type<Wizard> must specify exactly one kind, but found none]`,
+    );
+
+    // An undefined value still counts as a value provider
+    const IUndefined = createType<undefined>("Undefined");
+    container.register(IUndefined, { useValue: undefined });
+    expect(container.resolve(IUndefined)).toBeUndefined();
+  });
+
   it("should resolve named class provider", () => {
     @Scoped("Container")
     @Named("Dumbledore")

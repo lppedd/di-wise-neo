@@ -5,6 +5,10 @@ import { tokenRef } from "./tokenRef";
 import type { RegistrationOptions } from "./tokenRegistry";
 import type { Writable } from "./utils/writable";
 
+// Symbol.for (instead of Symbol) keeps type tokens recognizable
+// across multiple copies of the library (e.g., duplicated dependencies)
+const typeSymbol: unique symbol = Symbol.for("di-wise-neo.Type");
+
 /**
  * An injectable type `T`.
  */
@@ -20,13 +24,14 @@ export interface Type<T> extends ParameterDecorator {
   readonly debugName: string;
 
   /**
-   * Ensures that different `Type<T>` types are not structurally compatible.
+   * Ensures that different `Type<T>` types are not structurally compatible,
+   * and marks type tokens at runtime.
    *
-   * This property is always `undefined` and is never used at runtime.
+   * The property value is always `undefined`.
    *
    * @private
    */
-  readonly __type: T | undefined;
+  readonly [typeSymbol]: T | undefined;
 }
 
 /**
@@ -155,7 +160,7 @@ export function createType<T>(
   const name = `Type<${debugName}>`;
   Object.defineProperty(type, "name", { value: name });
   type.debugName = debugName;
-  type.__type = undefined;
+  type[typeSymbol] = undefined;
   type.toString = () => name;
 
   if (provider) {
@@ -168,5 +173,5 @@ export function createType<T>(
 
 // @internal
 export function isConstructor<T>(token: Type<T> | Constructor<T & object>): token is Constructor<T & object> {
-  return !("__type" in token);
+  return !(typeSymbol in token);
 }

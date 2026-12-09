@@ -17,6 +17,7 @@ import { createResolution, provideInjectionContext, useInjectionContext } from "
 import { getMetadata } from "./metadata";
 import { optionalBy } from "./optionalBy";
 import {
+  checkSingleProviderKind,
   type ExistingProvider,
   isClassProvider,
   isExistingProvider,
@@ -220,6 +221,7 @@ export class ContainerImpl implements Container {
   private registerToken<T>(token: Token<T>, provider: Provider<T>, options?: RegistrationOptions): void {
     const name = provider.name;
     check(name === undefined || name.trim(), () => `name qualifier for token ${getTokenName(token)} must not be empty`);
+    checkSingleProviderKind(token, provider);
 
     if (isClassProvider(provider)) {
       const metadata = getMetadata(provider.useClass);

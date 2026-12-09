@@ -2,8 +2,21 @@
 
 ## Unreleased
 
-- Improved tree-shaking: bundlers no longer drop class decorators like `@ContainerScoped`
-  when they are called as plain functions, and can now remove unused `createContainer` calls.
+- Providers must now specify exactly one of `useClass`, `useFactory`, `useValue` or `useExisting`.
+  Mixing them is rejected at compile time, and registering such a provider now throws
+  instead of silently picking one of them.
+
+  ```ts
+  container.register(IWizard, { useClass: Wizard, useValue: new Wizard() });
+  // Previously registered a class provider, now throws:
+  // provider for token Type<Wizard> must specify exactly one kind, but found useClass, useValue
+  ```
+
+- Fixed an issue where a class with a static `__type` property was mistaken for a type token
+  created with `createType`, and could not be registered or resolved.
+
+- Fixed tree-shaking: bundlers no longer drop class decorators like `@ContainerScoped`
+  when they are called as plain functions and can now remove unused `createContainer` calls.
 
 ## 0.28.0
 

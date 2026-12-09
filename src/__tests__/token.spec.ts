@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createType } from "..";
+import { createContainer, createType } from "..";
 import { getTypeName } from "../utils/typeName";
 
 describe("Type", () => {
@@ -18,6 +18,16 @@ describe("Type", () => {
     expect(String(createType("foo"))).toBe("Type<foo>");
     expect(createType("bar").toString()).toBe("Type<bar>");
     expect(createType("baz", { useValue: "bar" }).toString()).toBe("Type<baz>");
+  });
+
+  it("should not mistake a class with a static __type for a type token", () => {
+    class Wizard {
+      static __type = undefined;
+    }
+
+    const container = createContainer();
+    container.register(Wizard);
+    expect(container.resolve(Wizard)).toBeInstanceOf(Wizard);
   });
 
   it("should have the correct string representation", () => {
