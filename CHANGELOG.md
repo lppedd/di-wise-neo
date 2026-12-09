@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.29.0
 
 - ❗ Changed providers to require exactly one of `useClass`, `useFactory`, `useValue` or `useExisting`.
   Mixing them is rejected at compile time, and registering such a provider now throws
