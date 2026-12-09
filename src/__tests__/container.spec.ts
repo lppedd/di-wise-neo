@@ -1125,21 +1125,21 @@ describe("Container", () => {
       // @ts-expect-error mixing provider kinds is rejected at compile time too
       container.register(IWizard, { useClass: Wizard, useValue: new Wizard() });
     }).toThrowErrorMatchingInlineSnapshot(
-      `[Error: [di-wise-neo] provider for token Type<Wizard> must specify exactly one kind, but found [useClass, useValue]]`,
+      `[Error: [di-wise-neo] provider for token Type<Wizard> must specify exactly one kind, but has [useClass, useValue]]`,
     );
 
     expect(() => {
       // @ts-expect-error mixing provider kinds is rejected at compile time too
       container.register(IWizard, { useValue: new Wizard(), useExisting: Wizard });
     }).toThrowErrorMatchingInlineSnapshot(
-      `[Error: [di-wise-neo] provider for token Type<Wizard> must specify exactly one kind, but found [useValue, useExisting]]`,
+      `[Error: [di-wise-neo] provider for token Type<Wizard> must specify exactly one kind, but has [useValue, useExisting]]`,
     );
 
     expect(() => {
       // @ts-expect-error a provider kind is required
       container.register(IWizard, {});
     }).toThrowErrorMatchingInlineSnapshot(
-      `[Error: [di-wise-neo] provider for token Type<Wizard> must specify exactly one kind, but found none]`,
+      `[Error: [di-wise-neo] provider for token Type<Wizard> must specify exactly one kind, but has none]`,
     );
 
     // An undefined value still counts as a value provider

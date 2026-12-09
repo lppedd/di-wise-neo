@@ -224,7 +224,7 @@ const providerKinds = ["useClass", "useFactory", "useValue", "useExisting"] as c
 export function checkSingleProviderKind<T>(token: Token<T>, provider: Provider<T>): void {
   const kinds = providerKinds.filter((kind) => kind in provider);
   check(kinds.length === 1, () => {
-    const found = kinds.length === 0 ? "none" : `[${kinds.join(", ")}]`;
-    return `provider for token ${getTokenName(token)} must specify exactly one kind, but found ${found}`;
+    const has = kinds.length === 0 ? "none" : `[${kinds.join(", ")}]`;
+    return `provider for token ${getTokenName(token)} must specify exactly one kind, but has ${has}`;
   });
 }

@@ -9,7 +9,7 @@
   ```ts
   container.register(IWizard, { useClass: Wizard, useValue: new Wizard() });
   // Previously registered a class provider, now throws:
-  // provider for token Type<Wizard> must specify exactly one kind, but found useClass, useValue
+  // provider for token Type<Wizard> must specify exactly one kind, but has [useClass, useValue]
   ```
 
 - Fixed an issue where a class with a static `__type` property was mistaken for a type token
