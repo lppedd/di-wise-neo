@@ -370,7 +370,6 @@ export class ContainerImpl implements Container {
   }
 
   private resolveProviderValue<T>(token: Token<T>, registration: Registration<T>): T;
-  private resolveProviderValue<T extends object>(token: Constructor<T>, registration: Registration<T>): T;
   private resolveProviderValue<T>(token: Token<T>, registration: Registration<T>): T {
     const provider = registration.provider;
 
