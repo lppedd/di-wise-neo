@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Providers must now specify exactly one of `useClass`, `useFactory`, `useValue` or `useExisting`.
+- ❗ Changed providers to require exactly one of `useClass`, `useFactory`, `useValue` or `useExisting`.
   Mixing them is rejected at compile time, and registering such a provider now throws
   instead of silently picking one of them.
 
