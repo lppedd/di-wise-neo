@@ -15,8 +15,8 @@
 - Fixed an issue where a class with a static `__type` property was mistaken for a type token
   created with `createType`, and could not be registered or resolved.
 
-- Fixed tree-shaking: bundlers no longer drop class decorators like `@ContainerScoped`
-  when they are called as plain functions and can now remove unused `createContainer` calls.
+- Fixed tree-shaking so that bundlers no longer drop class decorators like `@ContainerScoped`
+  when they are called as plain functions and are able to remove unused `createContainer` calls.
 
 ## 0.28.0
 
