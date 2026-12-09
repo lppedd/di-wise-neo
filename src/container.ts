@@ -425,6 +425,7 @@ export interface Container {
 /**
  * Creates a new container.
  */
+// @__NO_SIDE_EFFECTS__
 export function createContainer(options?: ContainerOptions): Container {
   return new ContainerImpl(undefined, options);
 }

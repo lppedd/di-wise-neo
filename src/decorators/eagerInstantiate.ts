@@ -21,7 +21,6 @@ import type { Constructor } from "../token";
  * container.register(Wizard);
  * ```
  */
-// @__NO_SIDE_EFFECTS__
 export function EagerInstantiate<This extends object, Ctor extends Constructor<This>>(target: Ctor): void {
   const metadata = getMetadata(target);
   const currentScope = metadata.scope;

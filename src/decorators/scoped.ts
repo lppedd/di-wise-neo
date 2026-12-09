@@ -18,7 +18,6 @@ import type { ClassDecorator } from "./decorators";
  * }
  * ```
  */
-// @__NO_SIDE_EFFECTS__
 export function ContainerScoped<This extends object, Ctor extends Constructor<This>>(target: Ctor): void {
   scoped(target, "Container", "ContainerScoped");
 }
@@ -37,7 +36,6 @@ export function ContainerScoped<This extends object, Ctor extends Constructor<Th
  * }
  * ```
  */
-// @__NO_SIDE_EFFECTS__
 export function ResolutionScoped<This extends object, Ctor extends Constructor<This>>(target: Ctor): void {
   scoped(target, "Resolution", "ResolutionScoped");
 }
@@ -55,7 +53,6 @@ export function ResolutionScoped<This extends object, Ctor extends Constructor<T
  * }
  * ```
  */
-// @__NO_SIDE_EFFECTS__
 export function TransientScoped<This extends object, Ctor extends Constructor<This>>(target: Ctor): void {
   scoped(target, "Transient", "TransientScoped");
 }

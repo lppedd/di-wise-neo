@@ -14,7 +14,6 @@ import type { Constructor } from "../token";
  * container.isRegistered(Wizard); // => true
  * ```
  */
-// @__NO_SIDE_EFFECTS__
 export function AutoRegister<This extends object, Ctor extends Constructor<This>>(target: Ctor): void {
   const metadata = getMetadata(target);
   metadata.autoRegister = true;

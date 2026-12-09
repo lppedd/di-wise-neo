@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Improved tree-shaking: bundlers no longer drop class decorators like `@ContainerScoped`
+  when they are called as plain functions, and can now remove unused `createContainer` calls.
+
 ## 0.28.0
 
 - Fixed an issue where `Container.unregister` removed all registrations of a token
