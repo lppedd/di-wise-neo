@@ -142,11 +142,10 @@ export class TokenRegistry {
     return registrations;
   }
 
-  deleteAll(): [Token<any>[], Registration<any>[]] {
-    const tokens = [...this.myRegistrations.keys()];
+  deleteAll(): Registration<any>[] {
     const registrations = [...this.myRegistrations.values()].flat();
     this.myRegistrations.clear();
-    return [tokens, registrations];
+    return registrations;
   }
 
   clearCache(): unknown[] {

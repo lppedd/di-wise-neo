@@ -105,7 +105,7 @@ export class ContainerImpl implements Container {
 
   resetRegistry(): unknown[] {
     this.checkDisposed();
-    const [, registrations] = this.myTokenRegistry.deleteAll();
+    const registrations = this.myTokenRegistry.deleteAll();
     return this.getCachedValues(registrations);
   }
 
@@ -189,7 +189,7 @@ export class ContainerImpl implements Container {
     this.myChildren.clear();
     this.myParent?.myChildren.delete(this);
 
-    const [, registrations] = this.myTokenRegistry.deleteAll();
+    const registrations = this.myTokenRegistry.deleteAll();
     const disposeUnmanaged = this.myOptions.disposeUnmanaged;
     const cacheValues = new Set<unknown>();
     const allValues = new Set<unknown>();
