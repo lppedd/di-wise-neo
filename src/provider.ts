@@ -30,16 +30,23 @@ export interface ClassProvider<Instance extends object> {
    * An optional name to qualify this provider.
    * If specified, the token must be resolved using the same name.
    *
-   * Equivalent to decorating the class with `@Named(...)`.
+   * Equivalent to decorating the class with `@Named(...)`, but takes precedence over it.
    *
    * Example:
    * ```ts
-   * export class ExtensionContext {
-   *   // Decorator-based injection
-   *   constructor(@Inject(ISecretStorage) @Named("persistent") secretStorage: SecretStorage) {}
+   * container.register(ISecretStorage, {
+   *   useClass: PersistentSecretStorage,
+   *   name: "persistent",
+   * });
    *
-   *   // Function-based injection
-   *   constructor(secretStorage = inject(ISecretStorage, "persistent")) {}
+   * // Function-based injection
+   * class ExtensionContext {
+   *   readonly secretStorage = inject(ISecretStorage, "persistent");
+   * }
+   *
+   * // Or decorator-based injection
+   * class ExtensionContext {
+   *   constructor(@Inject(ISecretStorage) @Named("persistent") readonly secretStorage: SecretStorage) {}
    * }
    * ```
    */
@@ -79,12 +86,19 @@ export interface FactoryProvider<Value> {
    *
    * Example:
    * ```ts
-   * export class ExtensionContext {
-   *   // Decorator-based injection
-   *   constructor(@Inject(ISecretStorage) @Named("persistent") secretStorage: SecretStorage) {}
+   * container.register(ISecretStorage, {
+   *   useFactory: () => new PersistentSecretStorage(),
+   *   name: "persistent",
+   * });
    *
-   *   // Function-based injection
-   *   constructor(secretStorage = inject(ISecretStorage, "persistent")) {}
+   * // Function-based injection
+   * class ExtensionContext {
+   *   readonly secretStorage = inject(ISecretStorage, "persistent");
+   * }
+   *
+   * // Or decorator-based injection
+   * class ExtensionContext {
+   *   constructor(@Inject(ISecretStorage) @Named("persistent") readonly secretStorage: SecretStorage) {}
    * }
    * ```
    */
@@ -121,12 +135,19 @@ export interface ValueProvider<Value> {
    *
    * Example:
    * ```ts
-   * export class ExtensionContext {
-   *   // Decorator-based injection
-   *   constructor(@Inject(ISecretStorage) @Named("persistent") secretStorage: SecretStorage) {}
+   * container.register(ISecretStorage, {
+   *   useValue: new PersistentSecretStorage(),
+   *   name: "persistent",
+   * });
    *
-   *   // Function-based injection
-   *   constructor(secretStorage = inject(ISecretStorage, "persistent")) {}
+   * // Function-based injection
+   * class ExtensionContext {
+   *   readonly secretStorage = inject(ISecretStorage, "persistent");
+   * }
+   *
+   * // Or decorator-based injection
+   * class ExtensionContext {
+   *   constructor(@Inject(ISecretStorage) @Named("persistent") readonly secretStorage: SecretStorage) {}
    * }
    * ```
    */
@@ -144,11 +165,12 @@ export interface ExistingProvider<Value> {
    *
    * Example:
    * ```ts
+   * // Resolving ISecretStorage returns the PersistentSecretStorage instance
    * container.register(ISecretStorage, {
    *   useExisting: PersistentSecretStorage,
    * });
    *
-   * // Or in case we need to alias a name-qualified token
+   * // Resolving ISecretStorage returns the PersistentSecretStorage instance named "fileSystem"
    * container.register(ISecretStorage, {
    *   useExisting: [PersistentSecretStorage, "fileSystem"],
    * });
@@ -177,12 +199,19 @@ export interface ExistingProvider<Value> {
    *
    * Example:
    * ```ts
-   * export class ExtensionContext {
-   *   // Decorator-based injection
-   *   constructor(@Inject(ISecretStorage) @Named("persistent") secretStorage: SecretStorage) {}
+   * container.register(ISecretStorage, {
+   *   useExisting: PersistentSecretStorage,
+   *   name: "persistent",
+   * });
    *
-   *   // Function-based injection
-   *   constructor(secretStorage = inject(ISecretStorage, "persistent")) {}
+   * // Function-based injection
+   * class ExtensionContext {
+   *   readonly secretStorage = inject(ISecretStorage, "persistent");
+   * }
+   *
+   * // Or decorator-based injection
+   * class ExtensionContext {
+   *   constructor(@Inject(ISecretStorage) @Named("persistent") readonly secretStorage: SecretStorage) {}
    * }
    * ```
    */

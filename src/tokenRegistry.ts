@@ -25,6 +25,9 @@ export type RegistrationProvider<Value> =
 export interface RegistrationOptions {
   /**
    * The scope of the registration.
+   *
+   * If specified, it takes precedence over the scope set via class decorators
+   * (e.g., {@link Scoped}) and over {@link ContainerOptions.defaultScope}.
    */
   readonly scope?: Scope | undefined;
 }
@@ -200,16 +203,18 @@ export function isBuilder(provider: Provider<any>): boolean {
 }
 
 /**
- * Create a one-off type token from a factory function.
+ * Creates a one-off type token from a factory function.
+ *
+ * The token needs no registration, and the factory is invoked every time the token is injected.
  *
  * Example:
  * ```ts
  * class Wizard {
+ *   // Customizes the injected Wand without registering a dedicated provider
  *   wand = inject(
  *     build(() => {
  *       const wand = inject(Wand);
  *       wand.owner = this;
- *       // ...
  *       return wand;
  *     }),
  *   );

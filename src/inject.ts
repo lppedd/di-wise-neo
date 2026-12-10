@@ -4,20 +4,22 @@ import type { Constructor, Token } from "./token";
 /**
  * Injects the instance associated with the given class.
  *
- * Throws an error if:
- * - The class is not registered in the container.
- * - A circular dependency is detected. Use {@link injectBy} if resolving
- *   circular dependencies is necessary.
+ * Use {@link injectBy} when you need to resolve circular dependencies.
+ *
+ * @throws {Error} If called outside an injection context.
+ * @throws {Error} If the class is not registered in the container.
+ * @throws {Error} If a circular dependency is detected.
  */
 export function inject<Instance extends object>(Class: Constructor<Instance>, name?: string): Instance;
 
 /**
  * Injects the value associated with the given token.
  *
- * Throws an error if:
- * - The token is not registered in the container.
- * - A circular dependency is detected. Use {@link injectBy} if resolving
- *   circular dependencies is necessary.
+ * Use {@link injectBy} when you need to resolve circular dependencies.
+ *
+ * @throws {Error} If called outside an injection context.
+ * @throws {Error} If the token is not registered in the container.
+ * @throws {Error} If a circular dependency is detected.
  */
 export function inject<Value>(token: Token<Value>, name?: string): Value;
 

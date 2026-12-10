@@ -220,7 +220,7 @@ export class ContainerImpl implements Container {
 
   private registerToken<T>(token: Token<T>, provider: Provider<T>, options?: RegistrationOptions): void {
     const name = provider.name;
-    check(name === undefined || name.trim(), () => `name qualifier for token ${getTokenName(token)} must not be empty`);
+    check(name === undefined || name.trim(), () => `name qualifier for token ${getTokenName(token)} must not be empty or blank`);
     checkSingleProviderKind(token, provider);
 
     if (isClassProvider(provider)) {

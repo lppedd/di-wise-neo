@@ -24,8 +24,8 @@ export interface ContainerOptions {
   readonly autoRegister?: boolean | undefined;
 
   /**
-   * Whether to also dispose values provided via {@link ValueProvider}, which are not
-   * created or managed by the container, when the container itself is disposed.
+   * Whether to also dispose values provided via {@link ValueProvider},
+   * which are not created by the container, when the container is disposed.
    *
    * @defaultValue false
    */
@@ -37,7 +37,7 @@ export interface ContainerOptions {
  */
 export interface ChildContainerOptions extends ContainerOptions {
   /**
-   * Whether to copy {@link ContainerHook}(s) from the parent container.
+   * Whether to copy the parent container's {@link ContainerHook}(s) at creation time.
    *
    * @defaultValue true
    */
@@ -50,10 +50,12 @@ export interface ChildContainerOptions extends ContainerOptions {
 export interface ContainerHook {
   /**
    * Called when the container provides a value for a {@link Token}.
-   * - For **Container**-scoped tokens, it is called only once when the token is first resolved and cached.
+   * - For **Container**-scoped tokens, it is called once, when the value is created and cached.
    * - For **Resolution**-scoped tokens, it is called once per token resolution graph.
    * - For **Transient**-scoped tokens, it is called each time the token is resolved,
    *   which might mean multiple times per resolution graph.
+   *
+   * It is not called for {@link ValueProvider} values.
    *
    * @param value - The provided value.
    * @param scope - The {@link Scope} of the provided value.
@@ -94,84 +96,76 @@ export interface Container {
   readonly isDisposed: boolean;
 
   /**
-   * Creates a new child container that inherits this container's options.
-   *
-   * You can pass specific options to override the inherited ones.
+   * Creates a new child container that inherits this container's options,
+   * unless overridden by the given ones.
    */
   createChild(options?: ChildContainerOptions): Container;
 
   /**
-   * Clears and returns all distinct values cached by this container.
-   * Values from {@link ValueProvider} registrations are not included, as they are never cached.
+   * Clears and returns all distinct values cached by this container without disposing them.
    *
-   * Note that only this container is affected. Parent or child containers, if any, remain unchanged.
+   * Parent and child containers are not affected.
    */
   clearCache(): unknown[];
 
   /**
-   * Returns the cached value from the most recent registration of the token,
-   * or `undefined` if no value has been cached yet (the token has not been resolved yet).
+   * Returns the value cached by the most recent registration of the token,
+   * or `undefined` if no value has been cached yet.
    *
-   * If the token has at least one registration in this container,
-   * the cached value is taken from the most recent of those registrations.
-   * Otherwise, it may be retrieved from parent containers, if any.
+   * Registrations in this container take precedence over those in parent containers.
    *
-   * Values are never cached for tokens with **Transient** or **Resolution** scope,
-   * or for {@link ValueProvider} registrations.
+   * Only **Container**-scoped values are cached.
    */
   getCached<Value>(token: Token<Value>): Value | undefined;
 
   /**
-   * Returns all cached values associated with registrations of the token,
-   * in the order they were registered, or an empty array if none have been cached.
+   * Returns all distinct values cached by the registrations of the token, in registration order.
    *
-   * If the token has at least one registration in the current container,
-   * cached values are taken from those registrations.
-   * Otherwise, cached values may be retrieved from parent containers, if any.
+   * If the token is registered in this container, registrations in parent containers are ignored.
    *
-   * Values are never cached for tokens with **Transient** or **Resolution** scope,
-   * or for {@link ValueProvider} registrations.
+   * Only **Container**-scoped values are cached.
    */
   getAllCached<Value>(token: Token<Value>): Value[];
 
   /**
-   * Removes all registrations from this container's internal registry.
+   * Removes all registrations from this container and returns the distinct values
+   * they cached, without disposing them.
    *
-   * Returns an array of the distinct values that were cached by this container for the
-   * removed registrations. Values from {@link ValueProvider} registrations are not included,
-   * as they are not cached.
-   *
-   * Note that only this container is affected. Parent or child containers, if any, remain unchanged.
+   * Parent and child containers are not affected.
    */
   resetRegistry(): unknown[];
 
   /**
-   * Returns whether the token is registered in this container or in parent containers, if any.
+   * Returns whether the token, optionally qualified by `name`, is registered
+   * in this container or in any of its parent containers.
    */
   isRegistered<Value>(token: Token<Value>, name?: string): boolean;
 
   /**
    * Registers a {@link ClassProvider}, using the class itself as its token.
    *
-   * Tokens provided via the {@link Alias} decorator applied to the class
-   * are also registered as aliases.
+   * The name, scope, and aliases of the registration are taken from the class decorators
+   * ({@link Named}, {@link Scoped}, {@link Alias}), if present.
    *
-   * The scope is determined by the {@link Scoped} decorator - if present -
-   * or by the {@link ContainerOptions.defaultScope} value.
+   * @throws {Error} If the name qualifier is already used by another registration of the class.
+   * @throws {Error} If the class is decorated with {@link EagerInstantiate}, and its instance cannot be created.
    */
   register<Instance extends object>(Class: Constructor<Instance>): Container;
 
   /**
-   * Registers a token type with a default {@link Provider} and optional default registration options.
+   * Registers a {@link ProviderType} with its default provider and registration options.
+   *
+   * @throws {Error} If the name qualifier is empty or blank, or already used by another registration of the token.
+   * @throws {Error} If the default provider's class is decorated with {@link EagerInstantiate},
+   *   and its instance cannot be created.
    */
   register<Value>(token: ProviderType<Value>): Container;
 
   /**
    * Registers a {@link ClassProvider} with a token.
    *
-   * The default registration scope is determined by the {@link Scoped} decorator
-   * applied to the provided class - if present - or by the {@link ContainerOptions.defaultScope}
-   * value, but it can be overridden by passing explicit registration options.
+   * @throws {Error} If the name qualifier is empty or blank, or already used by another registration of the token.
+   * @throws {Error} If the class is decorated with {@link EagerInstantiate}, and its instance cannot be created.
    */
   register<Instance extends object, ProviderInstance extends Instance>(
     token: Token<Instance>,
@@ -181,6 +175,8 @@ export interface Container {
 
   /**
    * Registers a {@link FactoryProvider} with a token.
+   *
+   * @throws {Error} If the name qualifier is empty or blank, or already used by another registration of the token.
    */
   register<Value, ProviderValue extends Value>(
     token: Token<Value>,
@@ -189,235 +185,153 @@ export interface Container {
   ): Container;
 
   /**
-   * Registers an {@link ExistingProvider} with a token.
+   * Registers an {@link ExistingProvider} with a token, aliasing the token set in `useExisting`.
    *
-   * The token will alias the one set in `useExisting`.
+   * @throws {Error} If the name qualifier is empty or blank, or already used by another registration of the token.
+   * @throws {Error} If the token aliases itself.
    */
   register<Value, ProviderValue extends Value>(token: Token<Value>, provider: ExistingProvider<ProviderValue>): Container;
 
   /**
    * Registers a {@link ValueProvider} with a token.
    *
-   * Values provided via `useValue` are never cached (scopes do not apply)
-   * and are simply returned as-is.
+   * The value is never cached (scopes do not apply) and is simply returned as-is.
+   *
+   * @throws {Error} If the name qualifier is empty or blank, or already used by another registration of the token.
    */
   register<Value, ProviderValue extends Value>(token: Token<Value>, provider: ValueProvider<ProviderValue>): Container;
 
   /**
-   * Removes registrations for the given token from the container's internal registry.
+   * Removes the registrations of the token from this container and returns the distinct
+   * values they cached, without disposing them. When a `name` is provided, only the
+   * registration with that `name` is removed.
    *
-   * When a `name` is provided, only the registration with that `name` is removed.
-   * Otherwise, all registrations are removed.
-   *
-   * Returns an array of the distinct values that were cached by this container for the
-   * removed registrations. Values from {@link ValueProvider} registrations are not included,
-   * as they are not cached.
-   *
-   * Note that only this container is affected. Parent or child containers, if any, remain unchanged.
+   * Parent and child containers are not affected.
    */
   unregister<Value>(token: Token<Value>, name?: string): Value[];
 
   /**
-   * Resolves the given class to the instance associated with it.
+   * Resolves the given class to the instance provided by its most recent registration,
+   * optionally qualified by `name`.
    *
-   * If the class is registered in this container or any of its parent containers,
-   * an instance is created using the most recent registration.
+   * Registrations in this container take precedence over those in parent containers.
    *
-   * If the class is not registered, but it is decorated with {@link AutoRegister},
-   * or {@link ContainerOptions.autoRegister} is true, the class is registered automatically.
-   * Otherwise, the resolution fails.
+   * If the class is not registered, but it is decorated with {@link AutoRegister}
+   * or {@link ContainerOptions.autoRegister} is true, it is registered automatically.
    *
-   * The scope for the automatic registration is determined by either
-   * the {@link Scoped} decorator on the class, or {@link ContainerOptions.defaultScope}.
-   *
-   * If the class is not registered in this container or any of its parent containers
-   * and could not be auto-registered, an error is thrown.
-   *
-   * The resolution behavior depends on the {@link Provider} used during registration:
-   * - For {@link ValueProvider}, the explicitly provided instance is returned.
-   * - For {@link FactoryProvider}, the factory function is invoked to create the instance.
-   * - For {@link ClassProvider}, a new instance of the class is created according to its scope.
-   * - For {@link ExistingProvider}, the instance is resolved by referring to another registered token.
-   *
-   * If the class is registered with **Container** scope, the resolved instance is cached
-   * in the container's internal registry.
+   * @throws {Error} If the class is not registered and cannot be auto-registered.
+   * @throws {Error} If a circular dependency is detected.
    */
   resolve<Instance extends object>(Class: Constructor<Instance>, name?: string): Instance;
 
   /**
-   * Resolves the given token to the value associated with it.
+   * Resolves the given token to the value provided by its most recent registration,
+   * optionally qualified by `name`.
    *
-   * If the token is registered in this container or any of its parent containers,
-   * its value is resolved using the most recent registration.
+   * Registrations in this container take precedence over those in parent containers.
    *
-   * If the token is not registered in this container or any of its parent containers, an error is thrown.
-   *
-   * The resolution behavior depends on the {@link Provider} used during registration:
-   * - For {@link ValueProvider}, the explicitly provided value is returned.
-   * - For {@link FactoryProvider}, the factory function is invoked to create the value.
-   * - For {@link ClassProvider}, a new instance of the class is created according to its scope.
-   * - For {@link ExistingProvider}, the value is resolved by referring to another registered token.
-   *
-   * If the token is registered with **Container** scope, the resolved value is cached
-   * in the container's internal registry.
+   * @throws {Error} If the token is not registered.
+   * @throws {Error} If a circular dependency is detected.
    */
   resolve<Value>(token: Token<Value>, name?: string): Value;
 
   /**
-   * Resolves the given class to the instance associated with it.
+   * Tries to resolve the given class to the instance provided by its most recent registration,
+   * optionally qualified by `name`.
    *
-   * If the class is registered in this container or any of its parent containers,
-   * an instance is created using the most recent registration.
+   * Registrations in this container take precedence over those in parent containers.
    *
-   * If the class is not registered, but it is decorated with {@link AutoRegister},
-   * or {@link ContainerOptions.autoRegister} is true, the class is registered automatically.
-   * Otherwise, the resolution fails.
+   * If the class is not registered, but it is decorated with {@link AutoRegister}
+   * or {@link ContainerOptions.autoRegister} is true, it is registered automatically.
+   * Otherwise, `undefined` is returned.
    *
-   * The scope for the automatic registration is determined by either
-   * the {@link Scoped} decorator on the class, or {@link ContainerOptions.defaultScope}.
-   *
-   * If the class is not registered in this container or any of its parent containers
-   * and could not be auto-registered, `undefined` is returned instead.
-   *
-   * The resolution behavior depends on the {@link Provider} used during registration:
-   * - For {@link ValueProvider}, the explicitly provided instance is returned.
-   * - For {@link FactoryProvider}, the factory function is invoked to create the instance.
-   * - For {@link ClassProvider}, a new instance of the class is created according to its scope.
-   * - For {@link ExistingProvider}, the instance is resolved by referring to another registered token.
-   *
-   * If the class is registered with **Container** scope, the resolved instance is cached
-   * in the container's internal registry.
+   * @throws {Error} If a circular dependency is detected.
    */
   tryResolve<Instance extends object>(Class: Constructor<Instance>, name?: string): Instance | undefined;
 
   /**
-   * Tries to resolve the given token to the value associated with it.
+   * Tries to resolve the given token to the value provided by its most recent registration,
+   * optionally qualified by `name`.
    *
-   * If the token is registered in this container or any of its parent containers,
-   * its value is resolved using the most recent registration.
+   * Registrations in this container take precedence over those in parent containers.
    *
-   * If the token is not registered in this container or any of its parent containers,
-   * `undefined` is returned instead.
+   * Returns `undefined` if the token is not registered.
    *
-   * The resolution behavior depends on the {@link Provider} used during registration:
-   * - For {@link ValueProvider}, the explicitly provided value is returned.
-   * - For {@link FactoryProvider}, the factory function is invoked to create the value.
-   * - For {@link ClassProvider}, a new instance of the class is created according to its scope.
-   * - For {@link ExistingProvider}, the value is resolved by referring to another registered token.
-   *
-   * If the token is registered with **Container** scope, the resolved value is cached
-   * in the container's internal registry.
+   * @throws {Error} If a circular dependency is detected.
    */
   tryResolve<Value>(token: Token<Value>, name?: string): Value | undefined;
 
   /**
-   * Resolves the given class to all instances provided by the registrations associated with it.
+   * Resolves the given class to all instances provided by its registrations, in registration order.
    *
-   * If the class is not registered, but it is decorated with {@link AutoRegister},
-   * or {@link ContainerOptions.autoRegister} is true, the class is registered automatically.
-   * Otherwise, the resolution fails.
+   * If the class is registered in this container, registrations in parent containers are ignored.
    *
-   * The scope for the automatic registration is determined by either
-   * the {@link Scoped} decorator on the class, or {@link ContainerOptions.defaultScope}.
+   * If the class is not registered, but it is decorated with {@link AutoRegister}
+   * or {@link ContainerOptions.autoRegister} is true, it is registered automatically.
    *
-   * If the class is not registered in this container or any of its parent containers
-   * and could not be auto-registered, an error is thrown.
-   *
-   * The resolution behavior depends on the {@link Provider} used during registration:
-   * - For {@link ValueProvider}, the explicitly provided instance is returned.
-   * - For {@link FactoryProvider}, the factory function is invoked to create the instance.
-   * - For {@link ClassProvider}, a new instance of the class is created according to its scope.
-   * - For {@link ExistingProvider}, the instance is resolved by referring to another registered token.
-   *
-   * If the class is registered with **Container** scope, the resolved instances are cached
-   * in the container's internal registry.
-   *
-   * A separate instance of the class is created for each provider.
+   * @throws {Error} If the class is not registered and cannot be auto-registered.
+   * @throws {Error} If a circular dependency is detected.
    */
   resolveAll<Instance extends object>(Class: Constructor<Instance>): Instance[];
 
   /**
-   * Resolves the given token to all values provided by the registrations associated with it.
+   * Resolves the given token to all values provided by its registrations, in registration order.
    *
-   * If the token is not registered in this container or any of its parent containers, an error is thrown.
+   * If the token is registered in this container, registrations in parent containers are ignored.
    *
-   * The resolution behavior depends on the {@link Provider} used during registration:
-   * - For {@link ValueProvider}, the explicitly provided value is returned.
-   * - For {@link FactoryProvider}, the factory function is invoked to create the value.
-   * - For {@link ClassProvider}, a new instance of the class is created according to its scope.
-   * - For {@link ExistingProvider}, the value is resolved by referring to another registered token.
-   *
-   * If the token is registered with **Container** scope, the resolved values are cached
-   * in the container's internal registry.
+   * @throws {Error} If the token is not registered.
+   * @throws {Error} If a circular dependency is detected.
    */
   resolveAll<Value>(token: Token<Value>): Value[];
 
   /**
-   * Resolves the given class to all instances provided by the registrations associated with it.
+   * Tries to resolve the given class to all instances provided by its registrations,
+   * in registration order.
    *
-   * If the class is not registered, but it is decorated with {@link AutoRegister},
-   * or {@link ContainerOptions.autoRegister} is true, the class is registered automatically.
-   * Otherwise, the resolution fails.
+   * If the class is registered in this container, registrations in parent containers are ignored.
    *
-   * The scope for the automatic registration is determined by either
-   * the {@link Scoped} decorator on the class, or {@link ContainerOptions.defaultScope}.
+   * If the class is not registered, but it is decorated with {@link AutoRegister}
+   * or {@link ContainerOptions.autoRegister} is true, it is registered automatically.
+   * Otherwise, an empty array is returned.
    *
-   * If the class is not registered in this container or any of its parent containers
-   * and could not be auto-registered, an empty array is returned instead.
-   *
-   * The resolution behavior depends on the {@link Provider} used during registration:
-   * - For {@link ValueProvider}, the explicitly provided instance is returned.
-   * - For {@link FactoryProvider}, the factory function is invoked to create the instance.
-   * - For {@link ClassProvider}, a new instance of the class is created according to its scope.
-   * - For {@link ExistingProvider}, the instance is resolved by referring to another registered token.
-   *
-   * If the class is registered with **Container** scope, the resolved instances are cached
-   * in the container's internal registry.
-   *
-   * A separate instance of the class is created for each provider.
+   * @throws {Error} If a circular dependency is detected.
    */
   tryResolveAll<Instance extends object>(Class: Constructor<Instance>): Instance[];
 
   /**
-   * Resolves the given token to all values provided by the registrations associated with it.
+   * Tries to resolve the given token to all values provided by its registrations,
+   * in registration order.
    *
-   * If the token is not registered in this container or any of its parent containers,
-   * an empty array is returned instead.
+   * If the token is registered in this container, registrations in parent containers are ignored.
    *
-   * The resolution behavior depends on the {@link Provider} used during registration:
-   * - For {@link ValueProvider}, the explicitly provided value is returned.
-   * - For {@link FactoryProvider}, the factory function is invoked to create the value.
-   * - For {@link ClassProvider}, a new instance of the class is created according to its scope.
-   * - For {@link ExistingProvider}, the value is resolved by referring to another registered token.
+   * Returns an empty array if the token is not registered.
    *
-   * If the token is registered with **Container** scope, the resolved values are cached
-   * in the container's internal registry.
+   * @throws {Error} If a circular dependency is detected.
    */
   tryResolveAll<Value>(token: Token<Value>): Value[];
 
   /**
    * Adds a hook to observe the lifecycle of container-managed values.
-   *
    * Does nothing if the hook has already been added.
    */
   addHook(hook: ContainerHook): void;
 
   /**
    * Removes a previously added hook.
-   *
-   * Does nothing if the hook has not been added yet.
+   * Does nothing if the hook has not been added.
    */
   removeHook(hook: ContainerHook): void;
 
   /**
    * Disposes this container and all its cached values.
    *
-   * Token values implementing a `Disposable` interface (e.g., objects with a `dispose()` function)
-   * are also disposed. All disposals, whether synchronous or asynchronous, are returned as promises
-   * in an array. Callers may await these promises (e.g., using `Promise.allSettled()`) if they want
-   * to ensure that all async work has completed.
+   * Child containers are disposed first, in creation order.
    *
-   * Note that children containers are disposed first, in creation order.
+   * Values with a `dispose()` method are disposed, and the outcomes are returned as an array
+   * of promises. Callers may await them (e.g., using `Promise.allSettled()`) to ensure
+   * that all async disposals have completed. See also {@link ContainerOptions.disposeUnmanaged}.
+   *
+   * Once disposed, calling any other method on the container throws an error.
    */
   dispose(): Promise<unknown>[];
 }

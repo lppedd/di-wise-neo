@@ -3,13 +3,11 @@ import { getMetadata } from "../metadata";
 import type { Constructor } from "../token";
 
 /**
- * Class decorator that sets the class scope to **Container** and enables
- * eager instantiation when the class is registered in the container.
+ * Class decorator that sets the class scope to **Container** and makes the container
+ * create and cache the class instance as soon as the class is registered,
+ * instead of deferring it until the first resolution.
  *
- * This causes the container to create and cache the instance of the class
- * immediately, instead of deferring it until the first resolution.
- *
- * If the class cannot be resolved at registration time, registration fails.
+ * If the instance cannot be created, registering the class throws an error.
  *
  * Example:
  * ```ts
@@ -20,6 +18,8 @@ import type { Constructor } from "../token";
  * // is created and cached immediately by the container
  * container.register(Wizard);
  * ```
+ *
+ * @throws {Error} If another decorator already set a different scope on the class.
  */
 export function EagerInstantiate<This extends object, Ctor extends Constructor<This>>(target: Ctor): void {
   const metadata = getMetadata(target);

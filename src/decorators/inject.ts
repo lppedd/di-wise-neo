@@ -6,22 +6,24 @@ import { checkSingleDecorator, updateParameterMetadata } from "./utils";
 /**
  * Parameter decorator that injects the instance associated with the given class.
  *
- * Throws an error if:
- * - The class is not registered in the container.
- * - A circular dependency is detected.
+ * Use function injection with {@link injectBy} when you need to resolve circular dependencies.
  *
- * Use {@link injectBy} when you need to resolve circular dependencies.
+ * @throws {Error} If the class is not registered in the container.
+ * @throws {Error} If a circular dependency is detected.
+ * @throws {Error} If the parameter is already decorated with another injection decorator.
+ * @throws {Error} If applied to a static method parameter.
  */
 export function Inject<Instance extends object>(Class: Constructor<Instance>): ParameterDecorator;
 
 /**
  * Parameter decorator that injects the value associated with the given token.
  *
- * Throws an error if:
- * - The token is not registered in the container.
- * - A circular dependency is detected.
+ * Use function injection with {@link injectBy} when you need to resolve circular dependencies.
  *
- * Use {@link injectBy} when you need to resolve circular dependencies.
+ * @throws {Error} If the token is not registered in the container.
+ * @throws {Error} If a circular dependency is detected.
+ * @throws {Error} If the parameter is already decorated with another injection decorator.
+ * @throws {Error} If applied to a static method parameter.
  */
 export function Inject<Value>(token: Token<Value>): ParameterDecorator;
 
@@ -31,20 +33,22 @@ export function Inject<Value>(token: Token<Value>): ParameterDecorator;
  * This overload allows referencing a token declared later in the file by using
  * the {@link tokenRef} helper function.
  *
- * Throws an error if:
- * - The token is not registered in the container.
- * - A circular dependency is detected.
- *
  * Use function injection with {@link injectBy} when you need to resolve circular dependencies.
  *
  * Example:
  * ```ts
  * class Wizard {
+ *   // Wand is declared after Wizard, so it must be referenced lazily
  *   constructor(@Inject(tokenRef(() => Wand)) readonly wand: Wand) {}
  * }
- * // Other code...
+ *
  * class Wand {}
  * ```
+ *
+ * @throws {Error} If the token is not registered in the container.
+ * @throws {Error} If a circular dependency is detected.
+ * @throws {Error} If the parameter is already decorated with another injection decorator.
+ * @throws {Error} If applied to a static method parameter.
  */
 export function Inject<Value>(tokens: TokenRef<Value>): ParameterDecorator;
 

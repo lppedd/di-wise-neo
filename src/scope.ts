@@ -1,3 +1,6 @@
+/**
+ * The available registration scopes, which determine how and when provided values are cached.
+ */
 export const Scope = {
   /**
    * Creates a new value every time the token is resolved.

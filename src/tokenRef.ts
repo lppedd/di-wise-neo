@@ -1,11 +1,23 @@
 import { check } from "./errors";
 import type { Constructor, Token, Tokens } from "./token";
 
+/**
+ * A lazy reference to a class, created via {@link classRef}.
+ */
 export interface ClassRef<Instance extends object> {
+  /**
+   * Returns the referenced class.
+   */
   readonly getRefClass: () => Constructor<Instance>;
 }
 
+/**
+ * A lazy reference to a token, created via {@link tokenRef}.
+ */
 export interface TokenRef<Value> {
+  /**
+   * Returns the referenced token.
+   */
   readonly getRefToken: () => Token<Value>;
 
   /**

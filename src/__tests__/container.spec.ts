@@ -1106,7 +1106,7 @@ describe("Container", () => {
     expect(() => {
       @Named("  ") // eslint-disable-next-line @typescript-eslint/no-unused-vars
       class Wizard {}
-    }).toThrowErrorMatchingInlineSnapshot(`[Error: [di-wise-neo] @Named qualifier must not be empty]`);
+    }).toThrowErrorMatchingInlineSnapshot(`[Error: [di-wise-neo] @Named qualifier must not be empty or blank]`);
 
     expect(() => {
       class Wizard {}
@@ -1114,7 +1114,7 @@ describe("Container", () => {
         useValue: new Wizard(),
         name: "  ",
       });
-    }).toThrowErrorMatchingInlineSnapshot(`[Error: [di-wise-neo] name qualifier for token Wizard must not be empty]`);
+    }).toThrowErrorMatchingInlineSnapshot(`[Error: [di-wise-neo] name qualifier for token Wizard must not be empty or blank]`);
   });
 
   it("should throw when a provider does not specify exactly one kind", () => {

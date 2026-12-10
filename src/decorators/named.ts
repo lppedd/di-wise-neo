@@ -20,10 +20,15 @@ import { checkNamedDecorator, describeParam, updateParameterMetadata } from "./u
  * container.register(IWizard, { useClass: Dumbledore });
  * const dumbledore = container.resolve(IWizard, "dumbledore");
  * ```
+ *
+ * @throws {Error} If the name is empty or blank.
+ * @throws {Error} If the class or parameter is already decorated with `@Named`.
+ * @throws {Error} If the parameter is also decorated with {@link InjectAll} or {@link OptionalAll}.
+ * @throws {Error} If applied to a static method parameter.
  */
 // @__NO_SIDE_EFFECTS__
 export function Named<This extends object>(name: string): ClassDecorator<This> & ParameterDecorator {
-  check(name.trim(), "@Named qualifier must not be empty");
+  check(name.trim(), "@Named qualifier must not be empty or blank");
   return (target: object, propertyKey?: string | symbol, parameterIndex?: number): void => {
     if (parameterIndex === undefined) {
       // The decorator has been applied to the class

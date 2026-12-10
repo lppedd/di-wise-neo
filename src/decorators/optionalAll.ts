@@ -8,7 +8,10 @@ import { checkNamedDecorator, checkSingleDecorator, updateParameterMetadata } fr
  * associated with the given class or an empty array if the class is not registered
  * in the container.
  *
- * Throws an error if a circular dependency is detected.
+ * @throws {Error} If a circular dependency is detected.
+ * @throws {Error} If the parameter is already decorated with another injection decorator.
+ * @throws {Error} If the parameter is also decorated with {@link Named}.
+ * @throws {Error} If applied to a static method parameter.
  */
 export function OptionalAll<Instance extends object>(Class: Constructor<Instance>): ParameterDecorator;
 
@@ -17,7 +20,10 @@ export function OptionalAll<Instance extends object>(Class: Constructor<Instance
  * associated with the given token or an empty array if the token is not registered
  * in the container.
  *
- * Throws an error if a circular dependency is detected.
+ * @throws {Error} If a circular dependency is detected.
+ * @throws {Error} If the parameter is already decorated with another injection decorator.
+ * @throws {Error} If the parameter is also decorated with {@link Named}.
+ * @throws {Error} If applied to a static method parameter.
  */
 export function OptionalAll<Value>(token: Token<Value>): ParameterDecorator;
 
@@ -29,16 +35,20 @@ export function OptionalAll<Value>(token: Token<Value>): ParameterDecorator;
  * This overload allows referencing a token declared later in the file by using
  * the {@link tokenRef} helper function.
  *
- * Throws an error if a circular dependency is detected.
- *
  * Example:
  * ```ts
  * class Wizard {
+ *   // Wand is declared after Wizard, so it must be referenced lazily
  *   constructor(@OptionalAll(tokenRef(() => Wand)) readonly wands: Wand[]) {}
  * }
- * // Other code...
+ *
  * class Wand {}
  * ```
+ *
+ * @throws {Error} If a circular dependency is detected.
+ * @throws {Error} If the parameter is already decorated with another injection decorator.
+ * @throws {Error} If the parameter is also decorated with {@link Named}.
+ * @throws {Error} If applied to a static method parameter.
  */
 export function OptionalAll<Value>(tokens: TokenRef<Value>): ParameterDecorator;
 

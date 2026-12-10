@@ -17,6 +17,8 @@ import type { ClassDecorator } from "./decorators";
  *   // ...
  * }
  * ```
+ *
+ * @throws {Error} If another decorator already set a different scope on the class.
  */
 export function ContainerScoped<This extends object, Ctor extends Constructor<This>>(target: Ctor): void {
   scoped(target, "Container", "ContainerScoped");
@@ -35,6 +37,8 @@ export function ContainerScoped<This extends object, Ctor extends Constructor<Th
  *   // ...
  * }
  * ```
+ *
+ * @throws {Error} If another decorator already set a different scope on the class.
  */
 export function ResolutionScoped<This extends object, Ctor extends Constructor<This>>(target: Ctor): void {
   scoped(target, "Resolution", "ResolutionScoped");
@@ -52,13 +56,15 @@ export function ResolutionScoped<This extends object, Ctor extends Constructor<T
  *   // ...
  * }
  * ```
+ *
+ * @throws {Error} If another decorator already set a different scope on the class.
  */
 export function TransientScoped<This extends object, Ctor extends Constructor<This>>(target: Ctor): void {
   scoped(target, "Transient", "TransientScoped");
 }
 
 /**
- * Class decorator for setting the scope of the decorated type when registering it.
+ * Class decorator that sets the scope of the decorated type when registering it.
  *
  * The scope set by this decorator can be overridden by explicit registration options, if provided.
  *
@@ -76,6 +82,8 @@ export function TransientScoped<This extends object, Ctor extends Constructor<Th
  *   { scope: "Container" },
  * );
  * ```
+ *
+ * @throws {Error} If another decorator already set a different scope on the class.
  */
 // @__NO_SIDE_EFFECTS__
 export function Scoped<This extends object>(scope: Scope): ClassDecorator<This> {

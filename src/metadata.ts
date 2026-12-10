@@ -110,17 +110,11 @@ export function getMetadata<T extends object>(classOrRef: Constructor<T> | Class
 }
 
 /**
- * Registers a mapping between a generated (e.g., decorated or proxied) constructor
- * and its original, underlying constructor.
+ * Maps a constructor generated from a class (e.g., by a class decorator or a proxy)
+ * to the original class, so that the DI system treats both as the same class.
  *
- * This allows libraries or consumers that manipulate constructors, such as through
- * class decorators, to inform the DI system about the real "identity" of a class.
- *
- * **IMPORTANT**:
- * this API affects the core class identity resolution mechanism of the DI system.
- * Incorrect usage may cause metadata to be misassociated, leading to subtle errors.
- * Use only when manipulating constructors (e.g., via decorators or proxies),
- * and ensure the mapping is correct.
+ * **IMPORTANT**: use only when manipulating constructors.
+ * An incorrect mapping may cause metadata to be misassociated, leading to subtle errors.
  *
  * @param transformedClass - The constructor function returned by a class decorator or factory.
  * @param originalClass - The original constructor function.

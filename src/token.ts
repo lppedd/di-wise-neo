@@ -50,7 +50,7 @@ export interface ProviderType<T> extends Type<T> {
 }
 
 /**
- * Constructor type.
+ * A class constructor.
  */
 export interface Constructor<Instance extends object> {
   new (...args: any[]): Instance;
@@ -58,7 +58,9 @@ export interface Constructor<Instance extends object> {
 }
 
 /**
- * Token type.
+ * A token used to register and resolve values.
+ *
+ * It can be a {@link Type}, or a class {@link Constructor} for object values.
  */
 export type Token<Value> = [Value] extends [object] // Avoids distributive union behavior
   ? Type<Value> | Constructor<Value & object>
@@ -119,9 +121,8 @@ export function createType<T>(debugName: string, provider: FactoryProvider<T>, o
  *
  * Example:
  * ```ts
- * const defaultSpell = getDefaultSpell();
  * const ISpell = createType<Spell>("Spell", {
- *   useValue: defaultSpell,
+ *   useValue: getDefaultSpell(),
  * });
  *
  * container.register(ISpell);

@@ -4,10 +4,8 @@ import { isTokenRef, type TokenRef, tokenRef } from "../tokenRef";
 import type { ClassDecorator } from "./decorators";
 
 /**
- * Class decorator that registers additional aliasing tokens for the decorated type.
- *
- * The aliases are added using {@link ExistingProvider}(s) when the class is first
- * registered in the container.
+ * Class decorator that registers additional aliasing tokens for the decorated type,
+ * using {@link ExistingProvider}(s), whenever the class is registered in the container.
  *
  * Example:
  * ```ts
@@ -15,12 +13,16 @@ import type { ClassDecorator } from "./decorators";
  * class Rifle {}
  * ```
  *
- * Note that `@Alias` decorators can be stacked to add multiple aliases.
+ * Multiple aliases can be added by passing multiple tokens or by stacking decorators.
  *
  * Example:
  * ```ts
+ * @Alias(Weapon, Gun)
+ * class Rifle {}
+ *
+ * // Equivalent to
  * @Alias(Weapon)
- * @Alias(Gun) // Or just @Alias(Weapon, Gun)
+ * @Alias(Gun)
  * class Rifle {}
  * ```
  */
@@ -54,19 +56,18 @@ export function Alias<VA, VB, VC, VD, VE, VF, This extends VA & VB & VC & VD & V
 ): ClassDecorator<This>;
 
 /**
- * Class decorator that registers an additional aliasing token for the decorated type.
+ * Class decorator that registers an additional aliasing token for the decorated type,
+ * using an {@link ExistingProvider}, whenever the class is registered in the container.
  *
- * The alias is added using an {@link ExistingProvider} when the class is first
- * registered in the container.
- *
- * This overload allows referencing tokens that are declared later in the file
- * by using the {@link tokenRef} helper function.
+ * This overload allows referencing a token declared later in the file by using
+ * the {@link tokenRef} helper function.
  *
  * Example:
  * ```ts
- * @Alias(tokenRef(() => Weapon)) // Weapon is declared after Rifle
+ * // Weapon is declared after Rifle, so it must be referenced lazily
+ * @Alias(tokenRef(() => Weapon))
  * class Rifle {}
- * // Other code...
+ *
  * const Weapon = createType("Weapon");
  * ```
  *
