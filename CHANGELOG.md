@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Improved the public API documentation, making it more concise and accurate,
+  and documenting all errors that can be thrown.
+
 ## 0.29.0
 
 - ❗ Changed providers to require exactly one of `useClass`, `useFactory`, `useValue` or `useExisting`.
