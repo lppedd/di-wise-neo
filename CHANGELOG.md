@@ -11,6 +11,15 @@
   const Env = createType("Env", { useValue: "production" }, { scope: "Container" });
   ```
 
+- Fixed an issue where an `Injector` resolved from whichever container was resolving when it was used
+  (including a child container), instead of from the container it was injected from.
+
+  ```ts
+  const wizard = containerA.resolve(Wizard); // Wizard holds an injected Injector
+  containerB.register(Probe, { useFactory: () => wizard.injector.inject(Env) });
+  containerB.resolve(Probe); // Previously resolved Env from containerB, now from containerA
+  ```
+
 ## 0.29.1
 
 - Improved the public API documentation, making it more concise and accurate,

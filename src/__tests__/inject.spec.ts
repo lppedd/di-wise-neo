@@ -9,6 +9,7 @@ import {
   build,
   ContainerScoped,
   createContainer,
+  createType,
   Inject,
   inject,
   injectAll,
@@ -209,6 +210,68 @@ describe("inject", () => {
       }
 
       container.register(Wizard).resolve(Wizard);
+    });
+
+    it("should resolve from its own container during another container's resolution", () => {
+      const Env = createType<string>("Env");
+
+      class Wizard {
+        injector = inject(Injector);
+      }
+
+      container.register(Env, { useValue: "parent" });
+      container.register(Wizard);
+      const wizard = container.resolve(Wizard);
+
+      class Probe {
+        // Injected through the injector, so it should come from the Wizard's container
+        injectorEnv = wizard.injector.inject(Env);
+
+        // Injected directly, so it should come from the container resolving Probe
+        ownEnv = inject(Env);
+      }
+
+      // Resolve Probe from a child container with its own Env
+      const childContainer = container.createChild();
+      childContainer.register(Env, { useValue: "child" });
+      childContainer.register(Probe);
+
+      const childProbe = childContainer.resolve(Probe);
+      expect(childProbe.injectorEnv).toBe("parent");
+      expect(childProbe.ownEnv).toBe("child");
+
+      // Resolve Probe from an unrelated container with its own Env
+      const otherContainer = createContainer();
+      otherContainer.register(Env, { useValue: "other" });
+      otherContainer.register(Probe);
+
+      const otherProbe = otherContainer.resolve(Probe);
+      expect(otherProbe.injectorEnv).toBe("parent");
+      expect(otherProbe.ownEnv).toBe("other");
+    });
+
+    it("should join an ongoing resolution of its own container", () => {
+      @AutoRegister
+      @Scoped("Resolution")
+      class Realm {}
+
+      class Wizard {
+        injector = inject(Injector);
+      }
+
+      class Probe {
+        realm = inject(Realm);
+        injectorRealm = wizard.injector.inject(Realm);
+      }
+
+      container.register(Wizard);
+      container.register(Probe);
+
+      // The injector was created while resolving Wizard, but is used while resolving Probe,
+      // so it must share the Probe resolution's Resolution-scoped values
+      const wizard = container.resolve(Wizard);
+      const probe = container.resolve(Probe);
+      expect(probe.injectorRealm).toBe(probe.realm);
     });
 
     it("should resolve resolution scoped dependencies", () => {

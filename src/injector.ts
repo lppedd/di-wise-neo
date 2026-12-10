@@ -123,13 +123,19 @@ export interface Injector {
  * ```
  */
 export const Injector: Type<Injector> = /* @__PURE__ */ build<Injector>(() => {
-  const context = ensureInjectionContext("Injector factory");
+  const creationContext = ensureInjectionContext("Injector factory");
   const runInContext = <R>(fn: () => R): R => {
-    if (useInjectionContext()) {
+    const currentContext = useInjectionContext();
+
+    // If this injector's container is already resolving, join that resolution,
+    // so Resolution-scoped values are shared and circular dependencies are caught
+    if (currentContext?.container === creationContext.container) {
       return fn();
     }
 
-    const cleanup = provideInjectionContext(context);
+    // Otherwise (no resolution, or another container's), go back to the context
+    // this injector was created in, so it still resolves from its own container
+    const cleanup = provideInjectionContext(creationContext);
 
     try {
       return fn();
