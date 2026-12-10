@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.29.1
 
 - Improved the public API documentation, making it more concise and accurate,
   and documenting all errors that can be thrown.
