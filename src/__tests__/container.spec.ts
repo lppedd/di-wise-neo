@@ -123,6 +123,42 @@ describe("Container", () => {
     expect(child.resolve(StagingEnv)).toBe("parent-staging");
   });
 
+  it("should create Container-scoped values using the registrations of the first resolving container", async () => {
+    class Storage {
+      disposed = false;
+
+      dispose(): void {
+        this.disposed = true;
+      }
+    }
+
+    class ParentStorage extends Storage {}
+    class ChildStorage extends Storage {}
+
+    @ContainerScoped
+    class Wizard {
+      storage = inject(Storage);
+    }
+
+    const parentContainer = createContainer();
+    parentContainer.register(Storage, { useClass: ParentStorage });
+    parentContainer.register(Wizard);
+
+    const childContainer = parentContainer.createChild();
+    childContainer.register(Storage, { useClass: ChildStorage }, { scope: "Container" });
+
+    // Wizard is cached in the parent container even if resolved through the child container
+    const wizard = childContainer.resolve(Wizard);
+    expect(wizard.storage).toBeInstanceOf(ChildStorage);
+    expect(parentContainer.resolve(Wizard)).toBe(wizard);
+
+    await Promise.all(childContainer.dispose());
+
+    // The shared wizard keeps using the storage disposed together with the child
+    expect(parentContainer.resolve(Wizard)).toBe(wizard);
+    expect(wizard.storage.disposed).toBe(true);
+  });
+
   it("should use the parent's default scope for factory registrations without an explicit scope", () => {
     const Probe = createType<object>("Probe");
 

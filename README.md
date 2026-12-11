@@ -257,6 +257,7 @@ If the value is not found in the current container, it is looked up in the paren
 and so on.
 
 It effectively behaves like a **singleton** scope but allows container-specific overrides.
+See [Child containers](#child-containers) for how a parent's value is created when a child resolves it first.
 
 ## Token registration
 
@@ -508,6 +509,27 @@ Note that registrations in the child container _shadow_ the parent's ones: in th
 above, `child.resolveAll(ISecretStorage)` returns only the `InMemorySecretStorage` instance.
 
 Inherited registrations keep the scope they got in the parent, even if the child has a different `defaultScope`.
+
+> [!WARNING]
+> A parent's `Container`-scoped value is created by whichever container resolves it first
+> (the parent itself or one of its children) and is then shared by the parent and all of its descendants.
+> Its dependencies, including an injected `Injector`, come from the container that resolved it first.
+> Continuing the example above:
+>
+> ```ts
+> @ContainerScoped
+> class SecretService {
+>   readonly storage = inject(ISecretStorage);
+> }
+>
+> parent.register(SecretService);
+>
+> child.resolve(SecretService).storage;  // InMemorySecretStorage
+> parent.resolve(SecretService).storage; // InMemorySecretStorage as well, as it is the same SecretService instance
+> ```
+>
+> Disposing the child disposes the values the shared instance got from it, while the shared instance keeps using them.
+> To give the child its own instance, register the token in the child as well.
 
 Child containers are disposed together with their parent. See [Disposal](#disposal).
 
