@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- ❗ Removed the `options` parameter from the `createType` overloads accepting
+  a `ValueProvider` or an `ExistingProvider`, for consistency with `Container.register`.
+  Registration options (i.e., the scope) never apply to values and aliases.
+
+  ```ts
+  // Previously compiled, but the scope had no effect. It is now a compiler error.
+  const Env = createType("Env", { useValue: "production" }, { scope: "Container" });
+  ```
+
 ## 0.29.1
 
 - Improved the public API documentation, making it more concise and accurate,

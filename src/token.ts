@@ -45,6 +45,9 @@ export interface ProviderType<T> extends Type<T> {
 
   /**
    * The type's default registration options.
+   *
+   * Only set when the default provider is a {@link ClassProvider} or a {@link FactoryProvider},
+   * as registration options do not apply to values and aliases.
    */
   readonly options?: RegistrationOptions | undefined;
 }
@@ -117,7 +120,7 @@ export function createType<T extends object>(
 export function createType<T>(debugName: string, provider: FactoryProvider<T>, options?: RegistrationOptions): ProviderType<T>;
 
 /**
- * Creates a type token with a default {@link ValueProvider} and optional default registration options.
+ * Creates a type token with a default {@link ValueProvider}.
  *
  * Example:
  * ```ts
@@ -128,10 +131,10 @@ export function createType<T>(debugName: string, provider: FactoryProvider<T>, o
  * container.register(ISpell);
  * ```
  */
-export function createType<T>(debugName: string, provider: ValueProvider<T>, options?: RegistrationOptions): ProviderType<T>;
+export function createType<T>(debugName: string, provider: ValueProvider<T>): ProviderType<T>;
 
 /**
- * Creates a type token with a default {@link ExistingProvider} and optional default registration options.
+ * Creates a type token with a default {@link ExistingProvider}.
  *
  * Example:
  * ```ts
@@ -142,7 +145,7 @@ export function createType<T>(debugName: string, provider: ValueProvider<T>, opt
  * container.register(ISpell);
  * ```
  */
-export function createType<T>(debugName: string, provider: ExistingProvider<T>, options?: RegistrationOptions): ProviderType<T>;
+export function createType<T>(debugName: string, provider: ExistingProvider<T>): ProviderType<T>;
 
 // @__NO_SIDE_EFFECTS__
 export function createType<T>(
