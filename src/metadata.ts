@@ -118,6 +118,8 @@ export function getMetadata<T extends object>(classOrRef: Constructor<T> | Class
  *
  * @param transformedClass - The constructor function returned by a class decorator or factory.
  * @param originalClass - The original constructor function.
+ *
+ * @experimental
  */
 export function setClassIdentityMapping<T extends object>(transformedClass: Constructor<T>, originalClass: Constructor<T>): void {
   classIdentityMap.set(transformedClass, originalClass);

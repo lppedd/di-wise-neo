@@ -31,6 +31,9 @@
   child.resolve(Probe); // Previously Container-scoped, now Transient
   ```
 
+- Marked `ContainerHook.onProvide`, `ContainerHook.onDispose`, and `setClassIdentityMapping`
+  as experimental. They may change or be removed without notice.
+
 ## 0.29.1
 
 - Improved the public API documentation, making it more concise and accurate,

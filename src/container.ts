@@ -61,6 +61,8 @@ export interface ContainerHook {
    *
    * @param value - The provided value.
    * @param scope - The {@link Scope} of the provided value.
+   *
+   * @experimental
    */
   readonly onProvide?: ((value: unknown, scope: Scope) => void) | undefined;
 
@@ -69,6 +71,8 @@ export interface ContainerHook {
    *
    * @param values - All distinct values that were cached by the disposed container.
    *   Currently, only **Container**-scoped token values are cached.
+   *
+   * @experimental
    */
   readonly onDispose?: ((values: unknown[]) => void) | undefined;
 }
