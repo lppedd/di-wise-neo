@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.30.0
 
 - ❗ Removed the `options` parameter from the `createType` overloads accepting
   a `ValueProvider` or an `ExistingProvider`, for consistency with `Container.register`.
