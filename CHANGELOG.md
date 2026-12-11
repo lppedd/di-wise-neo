@@ -20,6 +20,17 @@
   containerB.resolve(Probe); // Previously resolved Env from containerB, now from containerA
   ```
 
+- Fixed `FactoryProvider` registrations without an explicit scope taking the `defaultScope` of the
+  child container resolving them instead of the one of the container they are registered in.
+
+  ```ts
+  const parent = createContainer({ defaultScope: "Transient" });
+  parent.register(Probe, { useFactory: () => new Probe() });
+
+  const child = parent.createChild({ defaultScope: "Container" });
+  child.resolve(Probe); // Previously Container-scoped, now Transient
+  ```
+
 ## 0.29.1
 
 - Improved the public API documentation, making it more concise and accurate,

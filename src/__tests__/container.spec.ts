@@ -123,6 +123,22 @@ describe("Container", () => {
     expect(child.resolve(StagingEnv)).toBe("parent-staging");
   });
 
+  it("should use the parent's default scope for factory registrations without an explicit scope", () => {
+    const Probe = createType<object>("Probe");
+
+    const transientParent = createContainer({ defaultScope: "Transient" });
+    transientParent.register(Probe, { useFactory: () => ({}) });
+
+    const containerChild = transientParent.createChild({ defaultScope: "Container" });
+    expect(containerChild.resolve(Probe)).not.toBe(containerChild.resolve(Probe));
+
+    const containerParent = createContainer({ defaultScope: "Container" });
+    containerParent.register(Probe, { useFactory: () => ({}) });
+
+    const transientChild = containerParent.createChild({ defaultScope: "Transient" });
+    expect(transientChild.resolve(Probe)).toBe(containerParent.resolve(Probe));
+  });
+
   it("should get the cached values but keep the registrations", () => {
     @Scoped("Container")
     class Wizard {}

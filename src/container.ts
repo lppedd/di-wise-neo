@@ -12,6 +12,8 @@ export interface ContainerOptions {
   /**
    * The default scope for registrations.
    *
+   * Applies only to registrations made in this container, not to those inherited from a parent.
+   *
    * @defaultValue Transient
    */
   readonly defaultScope?: Scope | undefined;

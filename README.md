@@ -507,6 +507,8 @@ child.resolve(ISecretStorage);  // InMemorySecretStorage
 Note that registrations in the child container _shadow_ the parent's ones: in the example
 above, `child.resolveAll(ISecretStorage)` returns only the `InMemorySecretStorage` instance.
 
+Inherited registrations keep the scope they got in the parent, even if the child has a different `defaultScope`.
+
 Child containers are disposed together with their parent. See [Disposal](#disposal).
 
 ## Function-based injection

@@ -268,7 +268,14 @@ export class ContainerImpl implements Container {
       this.myTokenRegistry.put(token, {
         name: name,
         provider: provider,
-        options: options,
+        // Registration options apply only to factories, not to values and aliases.
+        // The default scope is applied now, so children resolving this registration do not apply their own.
+        options: isFactoryProvider(provider)
+          ? {
+              ...options,
+              scope: options?.scope ?? this.myOptions.defaultScope,
+            }
+          : undefined,
       });
     }
   }
@@ -412,7 +419,10 @@ export class ContainerImpl implements Container {
       return dependentRef.current;
     }
 
-    const scope = registration.options?.scope ?? this.myOptions.defaultScope;
+    // Class and factory registrations get their scope at registration time (see registerToken)
+    const scope = registration.options?.scope;
+    check(scope, "internal: missing registration scope");
+
     const restoreContext = provideInjectionContext(context);
     resolution.tokens.push(token);
 
