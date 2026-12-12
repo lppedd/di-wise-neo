@@ -1,4 +1,4 @@
-import { check, getFullTokenName } from "./errors";
+import { check, getFullTokenName, getTokenName } from "./errors";
 import type { ExistingProvider, FactoryProvider, Provider, ValueProvider } from "./provider";
 import type { Scope } from "./scope";
 import { type Constructor, createType, type Token, type Type } from "./token";
@@ -9,15 +9,7 @@ import type { ValueRef } from "./valueRef";
 // @internal
 export interface ConstructorProvider<Instance extends object> {
   readonly useClass: Constructor<Instance>;
-  readonly name?: string;
 }
-
-// @internal
-export type RegistrationProvider<Value> =
-  | ConstructorProvider<Value & object> //
-  | FactoryProvider<Value>
-  | ValueProvider<Value>
-  | ExistingProvider<Value>;
 
 /**
  * Token registration options.
@@ -52,14 +44,51 @@ export interface Dependencies {
 }
 
 // @internal
-export interface Registration<T> {
-  readonly provider: RegistrationProvider<T>;
+export interface ClassRegistration<T> {
+  readonly kind: "class";
+  readonly provider: ConstructorProvider<T & object>;
+  readonly dependencies: Dependencies;
+  readonly scope: Scope;
   readonly name?: string | undefined;
-  readonly options?: RegistrationOptions | undefined;
-  readonly dependencies?: Dependencies;
 
   valueRef?: ValueRef<T> | undefined;
 }
+
+// @internal
+export interface FactoryRegistration<T> {
+  readonly kind: "factory";
+  readonly provider: FactoryProvider<T>;
+  readonly scope: Scope;
+  readonly name?: string | undefined;
+
+  valueRef?: ValueRef<T> | undefined;
+}
+
+// @internal
+export interface ValueRegistration<T> {
+  readonly kind: "value";
+  readonly provider: ValueProvider<T>;
+  readonly name?: string | undefined;
+
+  // Declared so valueRef can be read from any registration
+  valueRef?: undefined;
+}
+
+// @internal
+export interface AliasRegistration<T> {
+  readonly kind: "alias";
+  readonly provider: ExistingProvider<T>;
+  readonly name?: string | undefined;
+
+  // Declared so valueRef can be read from any registration
+  valueRef?: undefined;
+}
+
+// @internal
+export type ScopedRegistration<T> = ClassRegistration<T> | FactoryRegistration<T>;
+
+// @internal
+export type Registration<T> = ScopedRegistration<T> | ValueRegistration<T> | AliasRegistration<T>;
 
 // @internal
 export class TokenRegistry {
@@ -84,7 +113,7 @@ export class TokenRegistry {
   }
 
   put<T>(token: Token<T>, registration: Registration<T>): void {
-    check(!internals.has(token), () => `internal: cannot register reserved token ${token.name}`);
+    check(!internals.has(token), () => `token ${getTokenName(token)} is reserved and cannot be registered`);
     let registrations = this.myRegistrations.get(token);
 
     if (registrations) {
@@ -233,10 +262,9 @@ export function build<Value>(factory: (...args: []) => Value, debugName?: string
   };
 
   internals.set(token, {
+    kind: "factory",
     provider: provider,
-    options: {
-      scope: "Transient",
-    },
+    scope: "Transient",
   });
 
   builders.add(provider);

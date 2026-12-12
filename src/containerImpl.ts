@@ -22,12 +22,20 @@ import {
   isClassProvider,
   isExistingProvider,
   isFactoryProvider,
-  isValueProvider,
   type Provider,
 } from "./provider";
 import type { Scope } from "./scope";
 import { type Constructor, isConstructor, type ProviderType, type Token } from "./token";
-import { isBuilder, type MethodDependency, type Registration, type RegistrationOptions, TokenRegistry } from "./tokenRegistry";
+import {
+  type AliasRegistration,
+  type ClassRegistration,
+  isBuilder,
+  type MethodDependency,
+  type Registration,
+  type RegistrationOptions,
+  type ScopedRegistration,
+  TokenRegistry,
+} from "./tokenRegistry";
 import { isDisposable } from "./utils/disposable";
 import type { RequiredNonNullable } from "./utils/requiredNonNullable";
 
@@ -194,11 +202,11 @@ export class ContainerImpl implements Container {
     const cacheValues = new Set<unknown>();
     const allValues = new Set<unknown>();
 
-    for (const { provider, valueRef } of registrations) {
+    for (const { kind, provider, valueRef } of registrations) {
       if (valueRef) {
         cacheValues.add(valueRef.current);
         allValues.add(valueRef.current);
-      } else if (disposeUnmanaged && isValueProvider(provider)) {
+      } else if (disposeUnmanaged && kind === "value") {
         allValues.add(provider.useValue);
       }
     }
@@ -224,10 +232,10 @@ export class ContainerImpl implements Container {
     // Eager-instantiate only if the provided class is container-scoped.
     // Note that we are comparing the scope using the registration configured by addRegistration,
     // which takes into account both the metadata and the container option as a fallback.
-    if (isClassProvider(registration.provider)) {
+    if (registration.kind === "class") {
       const metadata = getMetadata(registration.provider.useClass);
 
-      if (metadata.eagerInstantiate && registration.options?.scope === "Container") {
+      if (metadata.eagerInstantiate && registration.scope === "Container") {
         this.resolveProviderValue(token, registration);
       }
     }
@@ -242,16 +250,14 @@ export class ContainerImpl implements Container {
       const metadata = getMetadata(provider.useClass);
       // An explicit provider name overrides what is specified via @Named
       const effectiveName = name ?? metadata.name;
-      const registration: Registration<T> = {
-        name: effectiveName,
+      const registration: ClassRegistration<T> = {
+        kind: "class",
         provider: metadata.provider,
-        options: {
-          ...options,
-          // An explicit registration scope overrides what is specified via class decorators (e.g., @Scoped).
-          // Note that an undefined scope must not override the decorator's scope.
-          scope: options?.scope ?? metadata.scope?.value ?? this.myOptions.defaultScope,
-        },
         dependencies: metadata.dependencies,
+        // An explicit registration scope overrides what is specified via class decorators (e.g., @Scoped).
+        // Note that an undefined scope must not override the decorator's scope.
+        scope: options?.scope ?? metadata.scope?.value ?? this.myOptions.defaultScope,
+        name: effectiveName,
       };
 
       // Register the class itself
@@ -261,33 +267,31 @@ export class ContainerImpl implements Container {
       // These tokens will point to the original class token and will have the same scope.
       for (const aliasToken of metadata.getAliasTokens()) {
         this.myTokenRegistry.put(aliasToken, {
-          name: effectiveName,
+          kind: "alias",
           provider: {
             useExisting: [token, effectiveName],
           },
+          name: effectiveName,
         });
       }
 
       return registration;
     }
 
-    if (isExistingProvider(provider)) {
+    let registration: Registration<T>;
+
+    if (isFactoryProvider(provider)) {
+      // The default scope is applied now, so children resolving this registration do not apply their own.
+      const scope = options?.scope ?? this.myOptions.defaultScope;
+      registration = { kind: "factory", provider, scope, name };
+    } else if (isExistingProvider(provider)) {
       const [targetToken] = this.getTargetToken(provider);
       check(token !== targetToken, () => `token ${getTokenName(token)} cannot alias itself via useExisting`);
+      registration = { kind: "alias", provider, name };
+    } else {
+      // Values have no scope, like aliases
+      registration = { kind: "value", provider, name };
     }
-
-    const registration: Registration<T> = {
-      name: name,
-      provider: provider,
-      // Registration options apply only to factories, not to values and aliases.
-      // The default scope is applied now, so children resolving this registration do not apply their own.
-      options: isFactoryProvider(provider)
-        ? {
-            ...options,
-            scope: options?.scope ?? this.myOptions.defaultScope,
-          }
-        : undefined,
-    };
 
     this.myTokenRegistry.put(token, registration);
     return registration;
@@ -334,7 +338,7 @@ export class ContainerImpl implements Container {
   ): { value: T } | undefined {
     const aliases: TokenInfo[] = [];
 
-    while (registration && isExistingProvider(registration.provider)) {
+    while (registration?.kind === "alias") {
       const [targetToken, targetName] = this.getTargetToken(registration.provider);
 
       if (aliases.some(([t]) => t === targetToken)) {
@@ -381,27 +385,18 @@ export class ContainerImpl implements Container {
     return undefined;
   }
 
-  private resolveProviderValue<T>(token: Token<T>, registration: Registration<T>): T {
-    const provider = registration.provider;
-
-    if (isClassProvider(provider)) {
-      const Class = provider.useClass;
-      return this.resolveScopedValue(token, registration, (args) => new Class(...args));
+  private resolveProviderValue<T>(token: Token<T>, registration: Exclude<Registration<T>, AliasRegistration<T>>): T {
+    switch (registration.kind) {
+      case "class":
+        return this.resolveScopedValue(token, registration, () => this.instantiateClass(registration));
+      case "factory":
+        return this.resolveScopedValue(token, registration, registration.provider.useFactory);
+      case "value":
+        return registration.provider.useValue;
     }
-
-    if (isFactoryProvider(provider)) {
-      const factory = provider.useFactory;
-      return this.resolveScopedValue(token, registration, () => factory());
-    }
-
-    if (isValueProvider(provider)) {
-      return provider.useValue;
-    }
-
-    check(false, "internal: unexpected ExistingProvider");
   }
 
-  private resolveScopedValue<T>(token: Token<T>, registration: Registration<T>, factory: (args: any[]) => T): T {
+  private resolveScopedValue<T>(token: Token<T>, registration: ScopedRegistration<T>, factory: () => T): T {
     let context = useInjectionContext();
 
     if (!context || context.container !== this) {
@@ -424,10 +419,7 @@ export class ContainerImpl implements Container {
       return dependentRef.current;
     }
 
-    // Class and factory registrations get their scope at registration time (see addRegistration)
-    const scope = registration.options?.scope;
-    check(scope, "internal: missing registration scope");
-
+    const scope = registration.scope;
     const restoreContext = provideInjectionContext(context);
     resolution.tokens.push(token);
 
@@ -443,8 +435,7 @@ export class ContainerImpl implements Container {
             return valueRef.current;
           }
 
-          const args = this.resolveCtorDependencies(registration);
-          const value = this.injectMethodDependencies(registration, factory(args));
+          const value = factory();
           registration.valueRef = { current: value };
           this.notifyProvideHooks(value, scope);
           return value;
@@ -456,15 +447,13 @@ export class ContainerImpl implements Container {
             return valueRef.current;
           }
 
-          const args = this.resolveCtorDependencies(registration);
-          const value = this.injectMethodDependencies(registration, factory(args));
+          const value = factory();
           resolution.values.set(provider, { current: value });
           this.notifyProvideHooks(value, scope);
           return value;
         }
         case "Transient": {
-          const args = this.resolveCtorDependencies(registration);
-          const value = this.injectMethodDependencies(registration, factory(args));
+          const value = factory();
           this.notifyProvideHooks(value, scope);
           return value;
         }
@@ -476,54 +465,51 @@ export class ContainerImpl implements Container {
     }
   }
 
-  private resolveCtorDependencies<T>(registration: Registration<T>): any[] {
-    const dependencies = registration.dependencies;
+  private instantiateClass<T>(registration: ClassRegistration<T>): T {
+    const ctor = registration.provider.useClass;
+    const ctorDependencies = this.resolveCtorDependencies(registration);
+    const instance = new ctor(...ctorDependencies);
+    return this.injectMethodDependencies(registration, instance);
+  }
 
-    if (dependencies) {
-      check(isClassProvider(registration.provider), `internal: expected a ClassProvider`);
-      const ctorDeps = dependencies.ctor.filter((d) => d.appliedBy);
+  private resolveCtorDependencies<T>(registration: ClassRegistration<T>): any[] {
+    const ctorDeps = registration.dependencies.ctor.filter((d) => d.appliedBy);
 
-      if (ctorDeps.length > 0) {
-        // Let's check if all necessary constructor parameters are decorated.
-        // If not, we cannot safely create an instance.
-        const ctor = registration.provider.useClass;
-        check(ctor.length === ctorDeps.length, () => {
-          const location = getLocation(ctor);
-          const msg = `${location} expected ${ctor.length} decorated constructor parameters`;
-          return `${msg}, but found ${ctorDeps.length}`;
-        });
+    if (ctorDeps.length > 0) {
+      // Let's check if all necessary constructor parameters are decorated.
+      // If not, we cannot safely create an instance.
+      const ctor = registration.provider.useClass;
+      check(ctor.length === ctorDeps.length, () => {
+        const location = getLocation(ctor);
+        const msg = `${location} expected ${ctor.length} decorated constructor parameters`;
+        return `${msg}, but found ${ctorDeps.length}`;
+      });
 
-        return this.resolveArgs(ctorDeps, ctor);
-      }
+      return this.resolveArgs(ctorDeps, ctor);
     }
 
     return [];
   }
 
-  private injectMethodDependencies<T>(registration: Registration<T>, instance: T): T {
-    const dependencies = registration.dependencies;
+  private injectMethodDependencies<T>(registration: ClassRegistration<T>, instance: T): T {
+    const ctor = registration.provider.useClass;
 
-    if (dependencies) {
-      check(isClassProvider(registration.provider), `internal: expected a ClassProvider`);
-      const ctor = registration.provider.useClass;
+    // Perform method injection
+    for (const entry of registration.dependencies.methods) {
+      const methodKey = entry[0];
+      const methodDeps = entry[1].filter((d) => d.appliedBy);
 
-      // Perform method injection
-      for (const entry of dependencies.methods) {
-        const methodKey = entry[0];
-        const methodDeps = entry[1].filter((d) => d.appliedBy);
+      // Let's check if all necessary method parameters are decorated.
+      // If not, we cannot safely invoke the method.
+      const method = (instance as any)[methodKey] as Function;
+      check(methodDeps.length === method.length, () => {
+        const location = getLocation(ctor, methodKey);
+        const msg = `${location} expected ${method.length} decorated method parameters`;
+        return `${msg}, but found ${methodDeps.length}`;
+      });
 
-        // Let's check if all necessary method parameters are decorated.
-        // If not, we cannot safely invoke the method.
-        const method = (instance as any)[methodKey] as Function;
-        check(methodDeps.length === method.length, () => {
-          const location = getLocation(ctor, methodKey);
-          const msg = `${location} expected ${method.length} decorated method parameters`;
-          return `${msg}, but found ${methodDeps.length}`;
-        });
-
-        const args = this.resolveArgs(methodDeps, ctor, instance, methodKey);
-        method.bind(instance)(...args);
-      }
+      const args = this.resolveArgs(methodDeps, ctor, instance, methodKey);
+      method.bind(instance)(...args);
     }
 
     return instance;

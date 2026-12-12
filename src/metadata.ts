@@ -28,19 +28,12 @@ export class Metadata<This extends object> {
   eagerInstantiate?: boolean | undefined;
   autoRegister?: boolean | undefined;
   scope?: ScopeMetadata;
+  name?: string | undefined;
 
   constructor(Class: Constructor<This>) {
     this.provider = {
       useClass: Class,
     };
-  }
-
-  get name(): string | undefined {
-    return this.provider.name;
-  }
-
-  set name(name: string) {
-    this.provider.name = name;
   }
 
   getCtorDependency(index: number): MethodDependency {

@@ -17,6 +17,7 @@ import {
   inject,
   InjectAll,
   injectAll,
+  Injector,
   Named,
   Optional,
   optional,
@@ -727,7 +728,7 @@ describe("Container", () => {
 
     container.resolve(Wizard);
     const registration = container.registry.get(Wizard)!;
-    expect(registration.options?.scope).toBe("Container");
+    expect(registration).toHaveProperty("scope", "Container");
   });
 
   it("should override the options on re-register", () => {
@@ -738,7 +739,7 @@ describe("Container", () => {
     container.register(Wizard, { useClass: Wizard }, { scope: "Transient" });
 
     const registration = container.registry.get(Wizard)!;
-    expect(registration.options?.scope).toBe("Transient");
+    expect(registration).toHaveProperty("scope", "Transient");
   });
 
   it("should keep the class decorator scope when registration options set an undefined scope", () => {
@@ -748,7 +749,7 @@ describe("Container", () => {
     container.register(Wizard, { useClass: Wizard }, { scope: undefined });
 
     const registration = container.registry.get(Wizard)!;
-    expect(registration.options?.scope).toBe("Container");
+    expect(registration).toHaveProperty("scope", "Container");
     expect(container.resolve(Wizard)).toBe(container.resolve(Wizard));
   });
 
@@ -1364,6 +1365,12 @@ describe("Container", () => {
     container.register(Wizard);
     expect(() => container.register(Wizard)).toThrowErrorMatchingInlineSnapshot(
       `[Error: [di-wise-neo] token Wizard['Dumbledore'] is already registered]`,
+    );
+  });
+
+  it("should throw when a reserved token is registered", () => {
+    expect(() => container.register(Injector, { useValue: {} as Injector })).toThrowErrorMatchingInlineSnapshot(
+      `[Error: [di-wise-neo] token Type<Injector> is reserved and cannot be registered]`,
     );
   });
 

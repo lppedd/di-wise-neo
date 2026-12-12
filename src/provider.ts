@@ -238,11 +238,6 @@ export function isFactoryProvider<T>(provider: Provider<T>): provider is Factory
 }
 
 // @internal
-export function isValueProvider<T>(provider: Provider<T>): provider is ValueProvider<T> {
-  return "useValue" in provider;
-}
-
-// @internal
 export function isExistingProvider<T>(provider: Provider<T>): provider is ExistingProvider<T> {
   return "useExisting" in provider;
 }
