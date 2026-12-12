@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.31.0
 
 - ❗ Changed `Injector` to start a new resolution on each call when used outside an ongoing resolution
   of its container, like `Container.resolve`, instead of reusing the resolution it was injected in.
