@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Fixed a false circular dependency error when a **Container** or **Resolution**-scoped value
+  that was already created is requested again before the resolution that created it has finished.
+
 ## 0.30.0
 
 - ❗ Removed the `options` parameter from the `createType` overloads accepting

@@ -397,6 +397,14 @@ export class ContainerImpl implements Container {
   }
 
   private resolveScopedValue<T>(token: Token<T>, registration: ScopedRegistration<T>, factory: () => T): T {
+    const scope = registration.scope;
+
+    // Cached values are returned before the cycle check, as they need no construction.
+    // For example, an onProvide hook might resolve a token that depends on the value just provided.
+    if (scope === "Container" && registration.valueRef) {
+      return registration.valueRef.current;
+    }
+
     let context = useInjectionContext();
 
     if (!context || context.container !== this) {
@@ -409,6 +417,16 @@ export class ContainerImpl implements Container {
     const resolution = context.resolution;
     const provider = registration.provider;
 
+    // Resolution-scoped values are cached in the resolution, so they can only be looked up once the context is known.
+    // Like Container-scoped values, they are returned before the cycle check.
+    if (scope === "Resolution") {
+      const valueRef = resolution.values.get(provider);
+
+      if (valueRef) {
+        return valueRef.current;
+      }
+    }
+
     if (resolution.stack.has(provider)) {
       const dependentRef = resolution.dependents.get(provider);
       check(dependentRef, () => {
@@ -419,7 +437,6 @@ export class ContainerImpl implements Container {
       return dependentRef.current;
     }
 
-    const scope = registration.scope;
     const restoreContext = provideInjectionContext(context);
     resolution.tokens.push(token);
 
@@ -427,37 +444,21 @@ export class ContainerImpl implements Container {
     const popFrame = isBuilder(provider) ? () => {} : resolution.stack.push(provider, { provider, scope });
 
     try {
+      const value = factory();
+
       switch (scope) {
-        case "Container": {
-          const valueRef = registration.valueRef;
-
-          if (valueRef) {
-            return valueRef.current;
-          }
-
-          const value = factory();
+        case "Container":
           registration.valueRef = { current: value };
-          this.notifyProvideHooks(value, scope);
-          return value;
-        }
-        case "Resolution": {
-          const valueRef = resolution.values.get(provider);
-
-          if (valueRef) {
-            return valueRef.current;
-          }
-
-          const value = factory();
+          break;
+        case "Resolution":
           resolution.values.set(provider, { current: value });
-          this.notifyProvideHooks(value, scope);
-          return value;
-        }
-        case "Transient": {
-          const value = factory();
-          this.notifyProvideHooks(value, scope);
-          return value;
-        }
+          break;
+        case "Transient":
+          break;
       }
+
+      this.notifyProvideHooks(value, scope);
+      return value;
     } finally {
       popFrame();
       resolution.tokens.pop();

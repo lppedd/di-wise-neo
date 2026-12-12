@@ -1653,6 +1653,65 @@ describe("Container", () => {
     expect(onDispose).toHaveBeenCalledExactlyOnceWith([]);
   });
 
+  it.each(["Container", "Resolution"] as const)(
+    "should return %s-scoped values cached during the ongoing resolution to onProvide hooks",
+    (scope) => {
+      const container = createContainer({ defaultScope: scope });
+
+      class Config {}
+      class ConfigValidator {
+        readonly config = inject(Config);
+      }
+
+      let hookConfig: Config | undefined;
+      let validator: ConfigValidator | undefined;
+
+      container.register(Config);
+      container.register(ConfigValidator);
+      container.addHook({
+        // Config is cached but still being resolved when the hook runs,
+        // so this must not be reported as a circular dependency
+        onProvide: (value) => {
+          if (value instanceof Config) {
+            hookConfig = container.resolve(Config);
+            validator = container.resolve(ConfigValidator);
+          }
+        },
+      });
+
+      const config = container.resolve(Config);
+      expect(hookConfig).toBe(config);
+      expect(validator?.config).toBe(config);
+    },
+  );
+
+  it("should throw if onProvide hooks resolve a token that depends on the Transient value being provided", () => {
+    const container = createContainer({ defaultScope: "Transient" });
+
+    class Config {}
+    class ConfigValidator {
+      readonly config = inject(Config);
+    }
+
+    container.register(Config);
+    container.register(ConfigValidator);
+    container.addHook({
+      // Transient values are never cached, so Config would have to be constructed again
+      onProvide: (value) => {
+        if (value instanceof Config) {
+          container.resolve(ConfigValidator);
+        }
+      },
+    });
+
+    expect(() => container.resolve(Config)).toThrowErrorMatchingInlineSnapshot(`
+      [Error: [di-wise-neo] failed to resolve token Config
+        [cause] failed to resolve token ConfigValidator
+        [cause] failed to resolve token Config
+        [cause] circular dependency detected while resolving Config → ConfigValidator → Config]
+    `);
+  });
+
   it("should copy container hooks from parent container", () => {
     const onProvide = vi.fn(() => {});
     const onDispose = vi.fn(() => {});
