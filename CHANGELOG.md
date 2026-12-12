@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- Fixed constructor parameters decorated only with `@Named` being silently left `undefined`.
+  Resolving the class now throws an error, as it already did for method parameters.
+
+  ```ts
+  class Wizard {
+    constructor(@Named("fire") readonly wand: Wand) {}
+  }
+
+  // Previously returned a Wizard with wand set to undefined, while now it throws an error
+  container.resolve(Wizard);
+  ```
+
 ## 0.31.0
 
 - ❗ Changed `Injector` to start a new resolution on each call when used outside an ongoing resolution

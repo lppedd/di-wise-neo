@@ -624,9 +624,51 @@ describe("Container", () => {
     }).toThrowErrorMatchingInlineSnapshot(
       `
       [Error: [di-wise-neo] failed to resolve token Wizard
-        [cause] Wizard expected 2 decorated constructor parameters, but found 1]
+        [cause] Wizard expected 2 constructor parameters with an injection decorator, but found 1]
       `,
     );
+  });
+
+  it("should throw when constructor params are decorated with @Named only", () => {
+    expect(() => {
+      class Wand {}
+      class Staff {}
+
+      @AutoRegister
+      class Wizard {
+        constructor(
+          @Named("fire") readonly wand: Wand,
+          @Named("ice") readonly staff: Staff,
+        ) {}
+      }
+
+      container.resolve(Wizard);
+    }).toThrowErrorMatchingInlineSnapshot(`
+      [Error: [di-wise-neo] failed to resolve token Wizard
+        [cause] Wizard expected 2 constructor parameters with an injection decorator, but found 0]
+    `);
+  });
+
+  it("should throw when some constructor params are decorated with @Named only", () => {
+    expect(() => {
+      class Wand {}
+      class Staff {}
+      class Spell {}
+
+      @AutoRegister
+      class Wizard {
+        constructor(
+          @Inject(Wand) @Named("fire") readonly wand: Wand,
+          @Named("ice") readonly staff: Staff,
+          @OptionalAll(Spell) readonly spells: Spell[],
+        ) {}
+      }
+
+      container.resolve(Wizard);
+    }).toThrowErrorMatchingInlineSnapshot(`
+      [Error: [di-wise-neo] failed to resolve token Wizard
+        [cause] Wizard expected 3 constructor parameters with an injection decorator, but found 2]
+    `);
   });
 
   it("should throw when not all constructor params are decorated with @Inject/@InjectAll", () => {
@@ -646,7 +688,7 @@ describe("Container", () => {
     }).toThrowErrorMatchingInlineSnapshot(
       `
       [Error: [di-wise-neo] failed to resolve token Wizard
-        [cause] Wizard expected 3 decorated constructor parameters, but found 2]
+        [cause] Wizard expected 3 constructor parameters with an injection decorator, but found 2]
       `,
     );
   });
@@ -668,7 +710,7 @@ describe("Container", () => {
     }).toThrowErrorMatchingInlineSnapshot(
       `
       [Error: [di-wise-neo] failed to resolve token Wizard
-        [cause] Wizard expected 3 decorated constructor parameters, but found 2]
+        [cause] Wizard expected 3 constructor parameters with an injection decorator, but found 2]
       `,
     );
   });
@@ -687,7 +729,7 @@ describe("Container", () => {
     }).toThrowErrorMatchingInlineSnapshot(
       `
       [Error: [di-wise-neo] failed to resolve token Wizard
-        [cause] Wizard.set expected 3 decorated method parameters, but found 2]
+        [cause] Wizard.set expected 3 method parameters with an injection decorator, but found 2]
       `,
     );
   });
@@ -706,7 +748,7 @@ describe("Container", () => {
     }).toThrowErrorMatchingInlineSnapshot(
       `
       [Error: [di-wise-neo] failed to resolve token Wizard
-        [cause] Wizard.set expected 3 decorated method parameters, but found 2]
+        [cause] Wizard.set expected 3 method parameters with an injection decorator, but found 2]
       `,
     );
   });

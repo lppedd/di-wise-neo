@@ -491,42 +491,45 @@ export class ContainerImpl implements Container {
   }
 
   private resolveCtorDependencies<T>(registration: ClassRegistration<T>): any[] {
-    const ctorDeps = registration.dependencies.ctor.filter((d) => d.appliedBy);
+    const ctorDeps = registration.dependencies.ctor;
 
-    if (ctorDeps.length > 0) {
-      // Let's check if all necessary constructor parameters are decorated.
-      // If not, we cannot safely create an instance.
-      const ctor = registration.provider.useClass;
-      check(ctor.length === ctorDeps.length, () => {
-        const location = getLocation(ctor);
-        const msg = `${location} expected ${ctor.length} decorated constructor parameters`;
-        return `${msg}, but found ${ctorDeps.length}`;
-      });
-
-      return this.resolveArgs(ctorDeps, ctor);
+    // A class without decorated constructor parameters is created without arguments.
+    if (ctorDeps.length === 0) {
+      return [];
     }
 
-    return [];
+    // A parameter decorated with @Named only has no injection decorator and doesn't count.
+    const injectDeps = ctorDeps.filter((d) => d.appliedBy);
+
+    // Let's check if all necessary constructor parameters have an injection decorator.
+    // If not, we cannot safely create an instance.
+    const ctor = registration.provider.useClass;
+    check(ctor.length === injectDeps.length, () => {
+      const location = getLocation(ctor);
+      const msg = `${location} expected ${ctor.length} constructor parameters with an injection decorator`;
+      return `${msg}, but found ${injectDeps.length}`;
+    });
+
+    return this.resolveArgs(injectDeps, ctor);
   }
 
   private injectMethodDependencies<T>(registration: ClassRegistration<T>, instance: T): T {
     const ctor = registration.provider.useClass;
 
     // Perform method injection
-    for (const entry of registration.dependencies.methods) {
-      const methodKey = entry[0];
-      const methodDeps = entry[1].filter((d) => d.appliedBy);
+    for (const [methodKey, methodDeps] of registration.dependencies.methods) {
+      const injectDeps = methodDeps.filter((d) => d.appliedBy);
 
-      // Let's check if all necessary method parameters are decorated.
+      // Let's check if all necessary method parameters have an injection decorator.
       // If not, we cannot safely invoke the method.
       const method = (instance as any)[methodKey] as Function;
-      check(methodDeps.length === method.length, () => {
+      check(injectDeps.length === method.length, () => {
         const location = getLocation(ctor, methodKey);
-        const msg = `${location} expected ${method.length} decorated method parameters`;
-        return `${msg}, but found ${methodDeps.length}`;
+        const msg = `${location} expected ${method.length} method parameters with an injection decorator`;
+        return `${msg}, but found ${injectDeps.length}`;
       });
 
-      const args = this.resolveArgs(methodDeps, ctor, instance, methodKey);
+      const args = this.resolveArgs(injectDeps, ctor, instance, methodKey);
       method.bind(instance)(...args);
     }
 
