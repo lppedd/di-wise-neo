@@ -457,6 +457,7 @@ export class ContainerImpl implements Container {
           registration.valueRef = { current: value };
           break;
         case "Resolution":
+          check(!resolution.values.has(provider), "internal: invariant violation");
           resolution.values.set(provider, { current: value });
           break;
         case "Transient":

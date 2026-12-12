@@ -304,7 +304,7 @@ describe("inject", () => {
       expect(probe.injectorRealm).toBe(probe.realm);
     });
 
-    it("should resolve resolution scoped dependencies", () => {
+    it("should start a new resolution when used outside of an ongoing one", () => {
       const container = createContainer({
         autoRegister: true,
       });
@@ -325,12 +325,23 @@ describe("inject", () => {
       }
 
       const wizard = container.resolve(Wizard);
-      const wand = wizard.injector.inject(Wand);
+      const injector = wizard.injector;
+
+      // The Wizard resolution has finished, so the injector starts a new one
+      const wand = injector.inject(Wand);
       expect(wand.owner).toBe(wizard);
-      expect(wand.realm).toBe(wizard.realm);
-      expect(wand.realm).not.toBe(container.resolve(Realm));
-      expect(container.resolve(Realm)).not.toBe(container.resolve(Realm));
+      expect(wand.realm).not.toBe(wizard.realm);
       expect(container.getCached(Wand)).toBe(wand);
+
+      // Each call starts its own resolution
+      expect(injector.inject(Realm)).not.toBe(wizard.realm);
+      expect(injector.inject(Realm)).not.toBe(injector.inject(Realm));
+      expect(container.resolve(Realm)).not.toBe(container.resolve(Realm));
+
+      // Injections within the same runInContext call share a single resolution
+      const [realm1, realm2] = injector.runInContext(() => [inject(Realm), inject(Realm)]);
+      expect(realm1).toBe(realm2);
+      expect(realm1).not.toBe(wizard.realm);
     });
 
     it("should support runInContext", () => {

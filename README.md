@@ -114,7 +114,7 @@ You can find the complete API reference at [lppedd.github.io/di-wise-neo][di-wis
 
 ### Requirements
 
-- The JS environment must support features such as `Array.at`, `Array.flat`, `WeakRef`, `WeakMap`, `Set`, `Map`.
+- The JS environment must support features such as `Array.at`, `Array.flat`, `WeakMap`, `Set`, `Map`.
 
 #### Decorator-based injection
 
@@ -632,14 +632,24 @@ export class CommandRegistrar {
   private readonly injector = inject(Injector);
 
   registerCommands(): void {
-    // There is no injection context here, but the injector retains
-    // the one that was active at the time of its injection
+    // There is no injection context here, but the injector
+    // resolves from the container in which it was injected
     const store = this.injector.inject(SecretStore);
 
     /* ... */
   }
 }
 ```
+
+The `Injector` behaves like `Container.resolve` for the container it was injected from.
+When that container is already resolving (e.g., the `Injector` is used inside a constructor),
+it joins that resolution, sharing its **Resolution**-scoped values.
+Otherwise, each call starts a new resolution.
+
+> [!NOTE]
+> Moving an injection from a field to an `Injector` call can change which **Resolution**-scoped
+> values it gets. If a value must be shared with the instance holding the `Injector`,
+> inject it eagerly instead.
 
 The `Injector` offers the same `inject`, `injectAll`, `optional`, and `optionalAll` functions.  
 It can also run an arbitrary function inside its injection context via `runInContext`,
@@ -652,6 +662,9 @@ this.injector.runInContext(() => {
   /* ... */
 });
 ```
+
+All injections performed within a single `runInContext` call share the same resolution,
+and thus the same **Resolution**-scoped values.
 
 > [!WARNING]
 > Injection functions work only synchronously. Calling them from asynchronous callbacks

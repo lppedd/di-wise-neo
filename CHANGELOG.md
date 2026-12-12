@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+- ❗ An `Injector` used outside an ongoing resolution of its container now starts a new resolution
+  on each call, like `Container.resolve`, instead of reusing the resolution it was injected in.
+  Within a single `runInContext` call, all injections share the same resolution.
+
+  Previously, the reused resolution only held its **Resolution**-scoped values weakly,
+  so a call could get either the values of the instance holding the `Injector` or new ones,
+  depending on whether a garbage collection had occurred in the meantime.
+
+  ```ts
+  class Wizard {
+    private readonly realm = inject(Realm);
+    private readonly injector = inject(Injector);
+
+    castSpell(): void {
+      // Realm is Resolution-scoped. This is now always a new instance,
+      // while previously it may or may not have been the same instance as this.realm.
+      const realm = this.injector.inject(Realm);
+      /* ... */
+    }
+  }
+  ```
+
+  If a **Resolution**-scoped value must be shared with the instance holding the `Injector`,
+  inject it eagerly instead.
+
 - Fixed a false circular dependency error when a **Container** or **Resolution**-scoped value
   that was already created is requested again before the resolution that created it has finished.
 

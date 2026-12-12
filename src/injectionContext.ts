@@ -3,7 +3,6 @@ import { check } from "./errors";
 import type { Provider } from "./provider";
 import type { Token } from "./token";
 import { KeyedStack } from "./utils/keyedStack";
-import { WeakRefMap } from "./utils/weakRefMap";
 import type { ValueRef } from "./valueRef";
 
 // @internal
@@ -17,7 +16,7 @@ export interface ResolutionFrame {
 export interface Resolution {
   readonly tokens: Token<any>[];
   readonly stack: KeyedStack<Provider<any>, ResolutionFrame>;
-  readonly values: WeakRefMap<Provider<any>, ValueRef<any>>;
+  readonly values: Map<Provider<any>, ValueRef<any>>;
 }
 
 // @internal
@@ -31,7 +30,7 @@ export function createResolution(): Resolution {
   return {
     tokens: [],
     stack: new KeyedStack(),
-    values: new WeakRefMap(),
+    values: new Map(),
   };
 }
 

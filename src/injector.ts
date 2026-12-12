@@ -1,6 +1,6 @@
 import { inject } from "./inject";
 import { injectAll } from "./injectAll";
-import { ensureInjectionContext, provideInjectionContext, useInjectionContext } from "./injectionContext";
+import { createResolution, ensureInjectionContext, provideInjectionContext, useInjectionContext } from "./injectionContext";
 import { optional } from "./optional";
 import { optionalAll } from "./optionalAll";
 import type { Constructor, Token, Type } from "./token";
@@ -8,6 +8,11 @@ import { build } from "./tokenRegistry";
 
 /**
  * Allows performing injections outside the normal injection context window.
+ *
+ * The injector resolves values from the container it was injected from, like {@link Container.resolve}.
+ * If that container is already resolving (e.g., the injector is used inside a constructor),
+ * the injector joins that resolution.
+ * Otherwise, each call starts a new resolution, with its own **Resolution**-scoped values.
  *
  * Example:
  * ```ts
@@ -19,7 +24,7 @@ import { build } from "./tokenRegistry";
  *
  *   getWand(): Wand {
  *     // There is no injection context here, but the injector
- *     // reuses the one in which it was injected
+ *     // resolves from the container in which it was injected
  *     return (this.wand ??= this.injector.inject(Wand));
  *   }
  * }
@@ -93,6 +98,9 @@ export interface Injector {
   /**
    * Runs a function inside the injection context of this injector.
    *
+   * All injections performed by the function share the same resolution,
+   * and thus the same **Resolution**-scoped values.
+   *
    * Note that injection functions (`inject`, `injectAll`, `optional`, `optionalAll`)
    * are only usable synchronously: they cannot be called from asynchronous callbacks
    * or after any `await` points.
@@ -106,6 +114,11 @@ export interface Injector {
 /**
  * Allows performing injections outside the normal injection context window.
  *
+ * The injector resolves values from the container it was injected from, like {@link Container.resolve}.
+ * If that container is already resolving (e.g., the injector is used inside a constructor),
+ * the injector joins that resolution.
+ * Otherwise, each call starts a new resolution, with its own **Resolution**-scoped values.
+ *
  * Example:
  * ```ts
  * class Wizard {
@@ -116,26 +129,31 @@ export interface Injector {
  *
  *   getWand(): Wand {
  *     // There is no injection context here, but the injector
- *     // reuses the one in which it was injected
+ *     // resolves from the container in which it was injected
  *     return (this.wand ??= this.injector.inject(Wand));
  *   }
  * }
  * ```
  */
 export const Injector: Type<Injector> = /* @__PURE__ */ build<Injector>(() => {
-  const creationContext = ensureInjectionContext("Injector factory");
+  // Only the container is kept. Keeping the creation context would also keep
+  // its resolution, and every value cached in it, alive as long as the injector.
+  const container = ensureInjectionContext("Injector factory").container;
   const runInContext = <R>(fn: () => R): R => {
     const currentContext = useInjectionContext();
 
     // If this injector's container is already resolving, join that resolution,
     // so Resolution-scoped values are shared and circular dependencies are caught
-    if (currentContext?.container === creationContext.container) {
+    if (currentContext?.container === container) {
       return fn();
     }
 
-    // Otherwise (no resolution, or another container's), go back to the context
-    // this injector was created in, so it still resolves from its own container
-    const cleanup = provideInjectionContext(creationContext);
+    // Otherwise (no resolution, or another container's), start a new resolution
+    // in this injector's container, as Container.resolve does
+    const cleanup = provideInjectionContext({
+      container: container,
+      resolution: createResolution(),
+    });
 
     try {
       return fn();
