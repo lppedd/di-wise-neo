@@ -14,6 +14,31 @@
   container.resolve(Wizard);
   ```
 
+- Fixed a false circular alias error when a `useExisting` chain passes through different
+  named registrations of the same token.
+
+  ```ts
+  container.register(T, { useValue: "value", name: "y" });
+  container.register(U, { useExisting: [T, "y"] });
+  container.register(T, { useExisting: U, name: "x" });
+  container.register(V, { useExisting: [T, "x"] });
+
+  // Previously threw an error, while now it correctly returns "value"
+  container.resolve(V);
+  ```
+
+- Fixed the circular alias error message sometimes not showing where the alias chain starts repeating.
+
+  ```ts
+  container.register(A, { useExisting: B });
+  container.register(B, { useExisting: A });
+  container.register(V, { useExisting: A });
+
+  container.resolve(V);
+  // Previously: circular alias detected while resolving V → A → B
+  // Now:        circular alias detected while resolving V → A → B → A
+  ```
+
 ## 0.31.0
 
 - ❗ Changed `Injector` to start a new resolution on each call when used outside an ongoing resolution

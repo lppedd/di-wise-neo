@@ -1513,6 +1513,35 @@ describe("Container", () => {
     );
   });
 
+  it("should show where the alias chain starts repeating in the circular alias error", () => {
+    const A = createType<string>("A");
+    const B = createType<string>("B");
+    const V = createType<string>("V");
+
+    container.register(A, { useExisting: B });
+    container.register(B, { useExisting: A });
+    container.register(V, { useExisting: A });
+
+    expect(() => container.resolve(V)).toThrowErrorMatchingInlineSnapshot(
+      `[Error: [di-wise-neo] circular alias detected while resolving Type<V> → Type<A> → Type<B> → Type<A>]`,
+    );
+  });
+
+  it("should resolve aliases passing through different named registrations of the same token", () => {
+    const T = createType<string>("T");
+    const U = createType<string>("U");
+    const V = createType<string>("V");
+
+    container.register(T, { useValue: "value", name: "y" });
+    container.register(U, { useExisting: [T, "y"] });
+    container.register(T, { useExisting: U, name: "x" });
+    container.register(V, { useExisting: [T, "x"] });
+
+    // V → T['x'] → U → T['y'] is not a cycle, even if T appears twice
+    expect(container.resolve(V)).toBe("value");
+    expect(container.tryResolve(V)).toBe("value");
+  });
+
   it("should throw if resolving existing provider with circular dependency", () => {
     const IWand = createType<Wand>("Wand");
     const IWizard = createType<Wizard>("Wizard");

@@ -357,13 +357,17 @@ export class ContainerImpl implements Container {
     name?: string,
   ): { value: T } | undefined {
     const aliases: TokenInfo[] = [];
+    const visited = new Set<AliasRegistration<T>>();
 
     while (registration?.kind === "alias") {
-      const [targetToken, targetName] = this.getTargetToken(registration.provider);
-
-      if (aliases.some(([t]) => t === targetToken)) {
+      // Reaching the same registration twice means the chain loops forever.
+      // Comparing tokens is not enough, as a chain can pass through different named registrations of a token.
+      if (visited.has(registration)) {
         throwCircularAliasError([[token, name], ...aliases]);
       }
+
+      visited.add(registration);
+      const [targetToken, targetName] = this.getTargetToken(registration.provider);
 
       // eslint-disable-next-line no-param-reassign
       registration = this.myTokenRegistry.get(targetToken, targetName);
