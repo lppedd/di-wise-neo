@@ -838,7 +838,7 @@ container.register(
 
 In this example, `ExtensionContext` will be registered with **Resolution** scope instead.
 
-For brevity, you can also use the `@ContainerScoped`, `@ResolutionScoped`, and `@TransientScoped`
+For brevity, you can also use the `@TransientScoped`, `@ResolutionScoped`, and `@ContainerScoped`
 shorthands, which are equivalent to the corresponding `@Scoped(...)` decorator:
 
 ```ts
@@ -1031,9 +1031,9 @@ container.removeHook(hook);
 
 `onProvide` is called each time the container creates a new value:
 
-- For **Container**-scoped tokens, only once, when the value is first created and cached.
-- For **Resolution**-scoped tokens, once per resolution graph.
 - For **Transient**-scoped tokens, every time the token is resolved.
+- For **Resolution**-scoped tokens, once per resolution graph.
+- For **Container**-scoped tokens, only once, when the value is first created and cached.
 
 It is not called for values registered via `ValueProvider`, as they are not created by the container.
 

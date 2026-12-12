@@ -52,10 +52,10 @@ export interface ChildContainerOptions extends ContainerOptions {
 export interface ContainerHook {
   /**
    * Called when the container provides a value for a {@link Token}.
-   * - For **Container**-scoped tokens, it is called once, when the value is created and cached.
-   * - For **Resolution**-scoped tokens, it is called once per token resolution graph.
    * - For **Transient**-scoped tokens, it is called each time the token is resolved,
    *   which might mean multiple times per resolution graph.
+   * - For **Resolution**-scoped tokens, it is called once per token resolution graph.
+   * - For **Container**-scoped tokens, it is called once, when the value is created and cached.
    *
    * It is not called for {@link ValueProvider} values.
    *

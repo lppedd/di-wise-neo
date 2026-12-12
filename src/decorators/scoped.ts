@@ -5,23 +5,22 @@ import type { Constructor } from "../token";
 import type { ClassDecorator } from "./decorators";
 
 /**
- * Class decorator that registers the decorated type with the **Container** scope.
+ * Class decorator that registers the decorated type with the **Transient** scope.
  *
- * Use this scope when you want one cached instance per container,
- * with parent-container lookup fallback.
+ * Use this scope when you want a fresh instance every time the class is resolved.
  *
  * Example:
  * ```ts
- * @ContainerScoped
- * class Wizard {
+ * @TransientScoped
+ * class Wand {
  *   // ...
  * }
  * ```
  *
  * @throws {Error} If another decorator already set a different scope on the class.
  */
-export function ContainerScoped<This extends object, Ctor extends Constructor<This>>(target: Ctor): void {
-  scoped(target, "Container", "ContainerScoped");
+export function TransientScoped<This extends object, Ctor extends Constructor<This>>(target: Ctor): void {
+  scoped(target, "Transient", "TransientScoped");
 }
 
 /**
@@ -45,22 +44,23 @@ export function ResolutionScoped<This extends object, Ctor extends Constructor<T
 }
 
 /**
- * Class decorator that registers the decorated type with the **Transient** scope.
+ * Class decorator that registers the decorated type with the **Container** scope.
  *
- * Use this scope when you want a fresh instance every time the class is resolved.
+ * Use this scope when you want one cached instance per container,
+ * with parent-container lookup fallback.
  *
  * Example:
  * ```ts
- * @TransientScoped
- * class Wand {
+ * @ContainerScoped
+ * class Wizard {
  *   // ...
  * }
  * ```
  *
  * @throws {Error} If another decorator already set a different scope on the class.
  */
-export function TransientScoped<This extends object, Ctor extends Constructor<This>>(target: Ctor): void {
-  scoped(target, "Transient", "TransientScoped");
+export function ContainerScoped<This extends object, Ctor extends Constructor<This>>(target: Ctor): void {
+  scoped(target, "Container", "ContainerScoped");
 }
 
 /**

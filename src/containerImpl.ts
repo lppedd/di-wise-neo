@@ -337,6 +337,19 @@ export class ContainerImpl implements Container {
     return values;
   }
 
+  private autoRegisterClass<T>(Class: Constructor<T & object>, name?: string): Registration<T> | undefined {
+    const metadata = getMetadata(Class);
+    const autoRegister = metadata.autoRegister ?? this.myOptions.autoRegister;
+
+    if (autoRegister && (name === undefined || metadata.name === name)) {
+      // Only add the registration, so the class is not eager-instantiated here.
+      // The caller resolves it right after anyway.
+      return this.addRegistration<T & object>(Class, { useClass: Class });
+    }
+
+    return undefined;
+  }
+
   private resolveRegistration<T>(
     token: Token<T>,
     registration: Registration<T> | undefined,
@@ -377,19 +390,6 @@ export class ContainerImpl implements Container {
   private getTargetToken<T>(provider: ExistingProvider<T>): [Token<T>, (string | undefined)?] {
     const token = provider.useExisting;
     return Array.isArray(token) ? token : [token];
-  }
-
-  private autoRegisterClass<T>(Class: Constructor<T & object>, name?: string): Registration<T> | undefined {
-    const metadata = getMetadata(Class);
-    const autoRegister = metadata.autoRegister ?? this.myOptions.autoRegister;
-
-    if (autoRegister && (name === undefined || metadata.name === name)) {
-      // Only add the registration, so the class is not eager-instantiated here.
-      // The caller resolves it right after anyway.
-      return this.addRegistration<T & object>(Class, { useClass: Class });
-    }
-
-    return undefined;
   }
 
   private resolveProviderValue<T>(token: Token<T>, registration: Exclude<Registration<T>, AliasRegistration<T>>): T {

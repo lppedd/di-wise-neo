@@ -8,10 +8,6 @@ export class HookRegistry {
     this.myHooks = new Set(parent?.myHooks);
   }
 
-  clear(): void {
-    this.myHooks.clear();
-  }
-
   get(): Set<ContainerHook> {
     return this.myHooks;
   }
@@ -22,5 +18,9 @@ export class HookRegistry {
 
   delete(hook: ContainerHook): void {
     this.myHooks.delete(hook);
+  }
+
+  clear(): void {
+    this.myHooks.clear();
   }
 }
