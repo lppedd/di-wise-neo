@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- ❗ An `Injector` used outside an ongoing resolution of its container now starts a new resolution
-  on each call, like `Container.resolve`, instead of reusing the resolution it was injected in.
+- ❗ Changed `Injector` to start a new resolution on each call when used outside an ongoing resolution
+  of its container, like `Container.resolve`, instead of reusing the resolution it was injected in.
   Within a single `runInContext` call, all injections share the same resolution.
 
   Previously, the reused resolution only held its **Resolution**-scoped values weakly,
