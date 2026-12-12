@@ -324,10 +324,17 @@ export class ContainerImpl implements Container {
       throwUnregisteredError([token]);
     }
 
-    return registrations
-      .map((registration) => this.resolveRegistration(token, registration, optional))
-      .filter((result) => result !== undefined)
-      .map((result) => result.value);
+    const values: T[] = [];
+
+    for (const registration of registrations) {
+      const result = this.resolveRegistration(token, registration, optional);
+
+      if (result !== undefined) {
+        values.push(result.value);
+      }
+    }
+
+    return values;
   }
 
   private resolveRegistration<T>(
