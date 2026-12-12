@@ -1,6 +1,7 @@
 import type { ChildContainerOptions, Container, ContainerHook, ContainerOptions } from "./container";
 import {
   check,
+  getFullTokenName,
   getLocation,
   getTokenName,
   getTokenPath,
@@ -285,8 +286,11 @@ export class ContainerImpl implements Container {
       const scope = options?.scope ?? this.myOptions.defaultScope;
       registration = { kind: "factory", provider, scope, name };
     } else if (isExistingProvider(provider)) {
-      const [targetToken] = this.getTargetToken(provider);
-      check(token !== targetToken, () => `token ${getTokenName(token)} cannot alias itself via useExisting`);
+      // An alias cannot point to itself.
+      // With the same token and no name, the target would be the token's last registration, which is this alias.
+      const [targetToken, targetName] = this.getTargetToken(provider);
+      const isSelfAlias = token === targetToken && (targetName === undefined || targetName === name);
+      check(!isSelfAlias, () => `token ${getFullTokenName([token, name])} cannot alias itself via useExisting`);
       registration = { kind: "alias", provider, name };
     } else {
       // Values have no scope, like aliases

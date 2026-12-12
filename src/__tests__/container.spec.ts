@@ -1542,6 +1542,55 @@ describe("Container", () => {
     expect(container.tryResolve(V)).toBe("value");
   });
 
+  it("should alias another named registration of the same token", () => {
+    class DiskStorage {}
+    class MemoryStorage {}
+
+    const Storage = createType<object>("Storage");
+    container.register(Storage, { useClass: DiskStorage, name: "disk" }, { scope: "Container" });
+    container.register(Storage, { useClass: MemoryStorage, name: "memory" }, { scope: "Container" });
+    container.register(Storage, { useExisting: [Storage, "memory"], name: "fast" });
+
+    // Make the disk storage the default.
+    // It must be the last registration, as an unnamed resolution picks the last one.
+    container.register(Storage, { useExisting: [Storage, "disk"] });
+
+    const disk = container.resolve(Storage, "disk");
+    const memory = container.resolve(Storage, "memory");
+    expect(disk).toBeInstanceOf(DiskStorage);
+    expect(memory).toBeInstanceOf(MemoryStorage);
+    expect(container.resolve(Storage)).toBe(disk);
+    expect(container.resolve(Storage, "fast")).toBe(memory);
+
+    // Each registration provides a value, so the aliases repeat the values of their targets
+    expect(container.resolveAll(Storage)).toStrictEqual([disk, memory, memory, disk]);
+
+    // An alias cannot target itself, either by name or by an unnamed target
+    expect(() =>
+      container.register(Storage, { useExisting: [Storage, "slow"], name: "slow" }),
+    ).toThrowErrorMatchingInlineSnapshot(
+      `[Error: [di-wise-neo] token Type<Storage>['slow'] cannot alias itself via useExisting]`,
+    );
+
+    expect(() => container.register(Storage, { useExisting: Storage, name: "slow" })).toThrowErrorMatchingInlineSnapshot(
+      `[Error: [di-wise-neo] token Type<Storage>['slow'] cannot alias itself via useExisting]`,
+    );
+  });
+
+  it("should throw if aliases between named registrations of the same token are circular", () => {
+    const T = createType<string>("T");
+    container.register(T, { useExisting: [T, "b"], name: "a" });
+    container.register(T, { useExisting: [T, "a"], name: "b" });
+
+    expect(() => container.resolve(T, "a")).toThrowErrorMatchingInlineSnapshot(
+      `[Error: [di-wise-neo] circular alias detected while resolving Type<T>['a'] → Type<T>['b'] → Type<T>['a']]`,
+    );
+
+    expect(() => container.resolveAll(T)).toThrowErrorMatchingInlineSnapshot(
+      `[Error: [di-wise-neo] circular alias detected while resolving Type<T> → Type<T>['b'] → Type<T>['a']]`,
+    );
+  });
+
   it("should throw if resolving existing provider with circular dependency", () => {
     const IWand = createType<Wand>("Wand");
     const IWizard = createType<Wizard>("Wizard");

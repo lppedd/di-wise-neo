@@ -39,6 +39,28 @@
   // Now:        circular alias detected while resolving V → A → B → A
   ```
 
+- Fixed `useExisting` rejecting another named registration of the same token as aliasing itself.
+  This allows, for example, making a named registration the default.
+  An alias to itself, or to an unnamed registration of the same token, is still rejected.
+
+  ```ts
+  container.register(Storage, { useClass: DiskStorage, name: "disk" });
+  container.register(Storage, { useClass: MemoryStorage, name: "memory" });
+
+  // Previously threw an error, while now it makes the disk storage the default
+  container.register(Storage, { useExisting: [Storage, "disk"] });
+
+  // Returns DiskStorage (the default)
+  container.resolve(Storage);
+  ```
+
+  As the alias is a registration of its own, `resolveAll` returns the value of its target again.
+
+  ```ts
+  // Returns [DiskStorage, MemoryStorage, DiskStorage]
+  container.resolveAll(Storage);
+  ```
+
 ## 0.31.0
 
 - ❗ Changed `Injector` to start a new resolution on each call when used outside an ongoing resolution

@@ -175,6 +175,21 @@ export interface ExistingProvider<Value> {
    *   useExisting: [PersistentSecretStorage, "fileSystem"],
    * });
    * ```
+   *
+   * It can also be another named registration of the same token, e.g., to make it the default.
+   * The alias is a registration of its own, so `resolveAll` returns the value of its target again.
+   *
+   * Example:
+   * ```ts
+   * container.register(ISecretStorage, { useClass: PersistentSecretStorage, name: "persistent" });
+   * container.register(ISecretStorage, { useClass: InMemorySecretStorage, name: "memory" });
+   *
+   * // Makes the "persistent" storage the default
+   * container.register(ISecretStorage, { useExisting: [ISecretStorage, "persistent"] });
+   *
+   * // Returns [PersistentSecretStorage, InMemorySecretStorage, PersistentSecretStorage]
+   * container.resolveAll(ISecretStorage);
+   * ```
    */
   readonly useExisting: Token<Value> | [Token<Value>, (string | undefined)?];
 
