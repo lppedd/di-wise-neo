@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.31.1
 
 - Fixed constructor parameters decorated only with `@Named` being silently left `undefined`.
   Resolving the class now throws an error, as it already did for method parameters.
