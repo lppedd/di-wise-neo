@@ -219,6 +219,21 @@ export class ContainerImpl implements Container {
   }
 
   private registerToken<T>(token: Token<T>, provider: Provider<T>, options?: RegistrationOptions): void {
+    const registration = this.addRegistration(token, provider, options);
+
+    // Eager-instantiate only if the provided class is container-scoped.
+    // Note that we are comparing the scope using the registration configured by addRegistration,
+    // which takes into account both the metadata and the container option as a fallback.
+    if (isClassProvider(registration.provider)) {
+      const metadata = getMetadata(registration.provider.useClass);
+
+      if (metadata.eagerInstantiate && registration.options?.scope === "Container") {
+        this.resolveProviderValue(token, registration);
+      }
+    }
+  }
+
+  private addRegistration<T>(token: Token<T>, provider: Provider<T>, options?: RegistrationOptions): Registration<T> {
     const name = provider.name;
     check(name === undefined || name.trim(), () => `name qualifier for token ${getTokenName(token)} must not be empty or blank`);
     checkSingleProviderKind(token, provider);
@@ -253,31 +268,29 @@ export class ContainerImpl implements Container {
         });
       }
 
-      // Eager-instantiate only if the provided class is container-scoped.
-      // Note that we are comparing the scope using the registration configured just above,
-      // which takes into account both the metadata and the container option as a fallback.
-      if (metadata.eagerInstantiate && registration.options?.scope === "Container") {
-        this.resolveProviderValue(token, registration);
-      }
-    } else {
-      if (isExistingProvider(provider)) {
-        const [targetToken] = this.getTargetToken(provider);
-        check(token !== targetToken, () => `token ${getTokenName(token)} cannot alias itself via useExisting`);
-      }
-
-      this.myTokenRegistry.put(token, {
-        name: name,
-        provider: provider,
-        // Registration options apply only to factories, not to values and aliases.
-        // The default scope is applied now, so children resolving this registration do not apply their own.
-        options: isFactoryProvider(provider)
-          ? {
-              ...options,
-              scope: options?.scope ?? this.myOptions.defaultScope,
-            }
-          : undefined,
-      });
+      return registration;
     }
+
+    if (isExistingProvider(provider)) {
+      const [targetToken] = this.getTargetToken(provider);
+      check(token !== targetToken, () => `token ${getTokenName(token)} cannot alias itself via useExisting`);
+    }
+
+    const registration: Registration<T> = {
+      name: name,
+      provider: provider,
+      // Registration options apply only to factories, not to values and aliases.
+      // The default scope is applied now, so children resolving this registration do not apply their own.
+      options: isFactoryProvider(provider)
+        ? {
+            ...options,
+            scope: options?.scope ?? this.myOptions.defaultScope,
+          }
+        : undefined,
+    };
+
+    this.myTokenRegistry.put(token, registration);
+    return registration;
   }
 
   private resolveToken<T>(token: Token<T>, name: string | undefined, optional: false): T;
@@ -355,22 +368,14 @@ export class ContainerImpl implements Container {
     return Array.isArray(token) ? token : [token];
   }
 
-  private autoRegisterClass<T extends object>(Class: Constructor<T>, name?: string): Registration<T> | undefined {
+  private autoRegisterClass<T>(Class: Constructor<T & object>, name?: string): Registration<T> | undefined {
     const metadata = getMetadata(Class);
     const autoRegister = metadata.autoRegister ?? this.myOptions.autoRegister;
 
     if (autoRegister && (name === undefined || metadata.name === name)) {
-      // Temporarily set eagerInstantiate to false to avoid potentially resolving
-      // the class inside register()
-      const eagerInstantiate = metadata.eagerInstantiate;
-      metadata.eagerInstantiate = false;
-
-      try {
-        this.register(Class);
-        return this.myTokenRegistry.get(Class, name ?? metadata.name);
-      } finally {
-        metadata.eagerInstantiate = eagerInstantiate;
-      }
+      // Only add the registration, so the class is not eager-instantiated here.
+      // The caller resolves it right after anyway.
+      return this.addRegistration<T & object>(Class, { useClass: Class });
     }
 
     return undefined;
@@ -419,7 +424,7 @@ export class ContainerImpl implements Container {
       return dependentRef.current;
     }
 
-    // Class and factory registrations get their scope at registration time (see registerToken)
+    // Class and factory registrations get their scope at registration time (see addRegistration)
     const scope = registration.options?.scope;
     check(scope, "internal: missing registration scope");
 
