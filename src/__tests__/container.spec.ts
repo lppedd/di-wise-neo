@@ -199,7 +199,11 @@ describe("Container", () => {
     expect(cachedWizards[0]).toBe(wizards[0]);
     expect(cachedWizards[1]).toBe(wizards[1]);
 
-    container.clearCache();
+    // Both Wizard(s) share one token, so the cleared values follow their registration order
+    const clearedWizards = container.clearCache();
+    expect(clearedWizards).toHaveLength(2);
+    expect(clearedWizards[0]).toBe(wizards[0]);
+    expect(clearedWizards[1]).toBe(wizards[1]);
 
     expect(container.isRegistered(Wizard)).toBe(true);
     expect(container.getCached(Wizard)).toBeUndefined();
@@ -211,6 +215,25 @@ describe("Container", () => {
     // An empty array should be returned for unregistered tokens
     container.unregister(Wizard);
     expect(container.getAllCached(Wizard)).toEqual([]);
+  });
+
+  it("should return a value cached by multiple registrations only once when clearing the cache", () => {
+    const Wand = createType<object>("Wand");
+    const Staff = createType<object>("Staff");
+    const shared = {};
+
+    // Both factories return the same object, so both registrations cache it
+    container.register(Wand, { useFactory: () => shared }, { scope: "Container" });
+    container.register(Staff, { useFactory: () => shared }, { scope: "Container" });
+
+    expect(container.resolve(Wand)).toBe(shared);
+    expect(container.resolve(Staff)).toBe(shared);
+
+    const cleared = container.clearCache();
+    expect(cleared).toHaveLength(1);
+    expect(cleared[0]).toBe(shared);
+    expect(container.getCached(Wand)).toBeUndefined();
+    expect(container.getCached(Staff)).toBeUndefined();
   });
 
   it("should get primitive cached values", () => {
