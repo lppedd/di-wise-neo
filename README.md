@@ -17,11 +17,6 @@ with a strong focus on type correctness and clear error reporting
 </div>
 <img align="center" src="./.github/images/neo-wall.jpg" alt="di-wise-neo" style="border: 3px solid black; border-radius: 15px;" />
 
-> [!NOTE]
-> **di-wise-neo** is a fork of [di-wise][di-wise], aiming to provide a simpler yet more powerful API,
-> in part thanks to TypeScript's experimental decorators. Shout out to [@exuanbo](https://github.com/exuanbo)
-> for the strong foundations!
-
 ### Table of Contents
 
 - [Installation](#installation)
