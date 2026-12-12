@@ -915,6 +915,28 @@ describe("Container", () => {
     );
   });
 
+  it("should throw when the tokenRef callback returns an array of tokens", () => {
+    class Wand {}
+    class Wizard {
+      // Untyped callers might return an array, which is not supported
+      constructor(@Inject(tokenRef(() => [Wand] as any)) readonly wand: unknown) {}
+    }
+
+    @Alias(tokenRef(() => [Wand] as any))
+    class Elder {}
+
+    container.register(Wand);
+    container.register(Wizard);
+
+    expect(() => container.resolve(Wizard)).toThrowErrorMatchingInlineSnapshot(`
+      [Error: [di-wise-neo] failed to resolve token Wizard
+        [cause] tokenRef() callback must return a single token, not an array]
+    `);
+    expect(() => container.register(Elder)).toThrowErrorMatchingInlineSnapshot(
+      `[Error: [di-wise-neo] tokenRef() callback must return a single token, not an array]`,
+    );
+  });
+
   it("should resolve injectable alias tokens", () => {
     const IWizard = createType<Wizard>("IWizard");
 

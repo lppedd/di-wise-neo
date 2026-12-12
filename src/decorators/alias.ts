@@ -1,6 +1,6 @@
 import { getMetadata } from "../metadata";
 import type { Token, Tokens } from "../token";
-import { isTokenRef, type TokenRef, tokenRef } from "../tokenRef";
+import type { TokenRef } from "../tokenRef";
 import type { ClassDecorator } from "./decorators";
 
 /**
@@ -86,20 +86,6 @@ export function Alias<Value, This extends Value & object>(tokens: TokenRef<Value
 export function Alias<This extends object>(...args: [...Tokens<This>] | [TokenRef<This>]): ClassDecorator<This> {
   return (target): void => {
     const metadata = getMetadata(target);
-    const arg0 = args[0];
-    const ref = isTokenRef(arg0) ? arg0 : tokenRef(() => args as Tokens<This>);
-    const currentRef = metadata.tokenRef;
-    metadata.tokenRef = {
-      getRefToken: () => currentRef.getRefToken(),
-      getRefTokens: () => {
-        const existingTokens = currentRef.getRefTokens();
-
-        for (const token of ref.getRefTokens()) {
-          existingTokens.add(token);
-        }
-
-        return existingTokens;
-      },
-    };
+    metadata.aliases.push(...args);
   };
 }

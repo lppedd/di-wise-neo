@@ -1,5 +1,5 @@
 import { check } from "./errors";
-import type { Constructor, Token, Tokens } from "./token";
+import type { Constructor, Token } from "./token";
 
 /**
  * A lazy reference to a class, created via {@link classRef}.
@@ -19,11 +19,6 @@ export interface TokenRef<Value> {
    * Returns the referenced token.
    */
   readonly getRefToken: () => Token<Value>;
-
-  /**
-   * @internal
-   */
-  readonly getRefTokens: () => Set<Token<Value>>;
 }
 
 /**
@@ -41,24 +36,13 @@ export function classRef<Instance extends object>(Class: () => Constructor<Insta
  * Allows referencing a token declared later in the file by wrapping it
  * into a lazily evaluated function.
  */
-export function tokenRef<Value>(token: () => Token<Value>): TokenRef<Value>;
-
-// @internal
-export function tokenRef<Value>(token: () => Tokens<Value>): TokenRef<Value>;
-
 // @__NO_SIDE_EFFECTS__
-export function tokenRef<Value>(token: () => Token<Value> | Tokens<Value>): TokenRef<Value> {
+export function tokenRef<Value>(token: () => Token<Value>): TokenRef<Value> {
   return {
     getRefToken: () => {
-      const tokenOrTokens = token();
-      check(!Array.isArray(tokenOrTokens), "internal: unexpected array of tokens");
-      return tokenOrTokens;
-    },
-    getRefTokens: () => {
-      // Normalize the single token here so that we don't have to do it at every getRefTokens call site
-      const tokenOrTokens = token();
-      const tokensArray = Array.isArray(tokenOrTokens) ? tokenOrTokens : [tokenOrTokens];
-      return new Set(tokensArray);
+      const ref = token();
+      check(!Array.isArray(ref), "tokenRef() callback must return a single token, not an array");
+      return ref;
     },
   };
 }

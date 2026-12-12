@@ -1,7 +1,6 @@
-import { check } from "./errors";
 import type { Scope } from "./scope";
-import type { Constructor } from "./token";
-import { type ClassRef, isClassRef, type TokenRef } from "./tokenRef";
+import type { Constructor, Token } from "./token";
+import { type ClassRef, isClassRef, isTokenRef, type TokenRef } from "./tokenRef";
 import type { ConstructorProvider, Dependencies, MethodDependency } from "./tokenRegistry";
 import type { Writable } from "./utils/writable";
 
@@ -22,13 +21,13 @@ export class Metadata<This extends object> {
     methods: new Map(),
   };
 
+  // The tokens added via @Alias, in decorator application order.
+  // Lazy references are kept as-is and resolved at registration time.
+  readonly aliases: (Token<This> | TokenRef<This>)[] = [];
+
   eagerInstantiate?: boolean | undefined;
   autoRegister?: boolean | undefined;
   scope?: ScopeMetadata;
-  tokenRef: TokenRef<This> = {
-    getRefToken: () => check(false, "internal: unexpected getRefToken call"),
-    getRefTokens: () => new Set(),
-  };
 
   constructor(Class: Constructor<This>) {
     this.provider = {
@@ -78,6 +77,12 @@ export class Metadata<This extends object> {
 
     methodDeps.push(dependency);
     return dependency;
+  }
+
+  // Resolves lazy references and drops duplicates, keeping the first occurrence
+  getAliasTokens(): Set<Token<This>> {
+    const resolvedTokens = this.aliases.map((a) => (isTokenRef(a) ? a.getRefToken() : a));
+    return new Set(resolvedTokens);
   }
 }
 

@@ -244,7 +244,7 @@ export class ContainerImpl implements Container {
 
       // Register additional aliasing tokens specified via class decorators.
       // These tokens will point to the original class token and will have the same scope.
-      for (const aliasToken of metadata.tokenRef.getRefTokens()) {
+      for (const aliasToken of metadata.getAliasTokens()) {
         this.myTokenRegistry.put(aliasToken, {
           name: effectiveName,
           provider: {
