@@ -20,11 +20,8 @@ export class WeakRefMap<K extends WeakKey, V extends object> {
     return undefined;
   }
 
-  set(key: K, value: V): () => void {
+  set(key: K, value: V): void {
     check(!this.get(key), "internal: invariant violation");
     this.myMap.set(key, new WeakRef(value));
-    return () => {
-      this.myMap.delete(key);
-    };
   }
 }

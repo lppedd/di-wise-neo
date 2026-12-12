@@ -65,11 +65,12 @@ export function injectBy<T>(thisArg: object, token: Token<T>, name?: string): T 
     return inject(token, name);
   }
 
-  const cleanup = resolution.dependents.set(currentFrame.provider, { current: thisArg });
+  const dependents = currentFrame.dependents;
+  dependents.push(thisArg);
 
   try {
     return inject(token, name);
   } finally {
-    cleanup();
+    dependents.pop();
   }
 }

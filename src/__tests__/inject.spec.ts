@@ -132,6 +132,36 @@ describe("inject", () => {
     expect(wizard.wand2?.owner).toBe(wizard);
   });
 
+  it("should handle injectBy and optionalBy calls nested within the same frame", () => {
+    class Wand {
+      owner = inject(Wizard);
+    }
+
+    class Staff {
+      owner = inject(Wizard);
+    }
+
+    class Wizard {
+      // build does not push a frame, so the inner calls run in the frame of Wizard
+      wand: Wand = injectBy(
+        this,
+        build(() => injectBy(this, Wand)),
+      );
+      staff: Staff | undefined = optionalBy(
+        this,
+        build(() => optionalBy(this, Staff)),
+      );
+    }
+
+    container.register(Wand);
+    container.register(Staff);
+    container.register(Wizard);
+
+    const wizard = container.resolve(Wizard);
+    expect(wizard.wand.owner).toBe(wizard);
+    expect(wizard.staff?.owner).toBe(wizard);
+  });
+
   it("should fallback to inject if no dependent", () => {
     @AutoRegister
     class Wand {

@@ -1,7 +1,6 @@
 import type { Container } from "./container";
 import { check } from "./errors";
 import type { Provider } from "./provider";
-import type { Scope } from "./scope";
 import type { Token } from "./token";
 import { KeyedStack } from "./utils/keyedStack";
 import { WeakRefMap } from "./utils/weakRefMap";
@@ -9,8 +8,9 @@ import type { ValueRef } from "./valueRef";
 
 // @internal
 export interface ResolutionFrame {
-  readonly scope: Scope;
-  readonly provider: Provider<any>;
+  // Instances passed to injectBy or optionalBy. The last one is returned if the frame's provider is requested again.
+  // Calls can be nested within the same frame (e.g., inside build), so this is a stack.
+  readonly dependents: object[];
 }
 
 // @internal
@@ -18,7 +18,6 @@ export interface Resolution {
   readonly tokens: Token<any>[];
   readonly stack: KeyedStack<Provider<any>, ResolutionFrame>;
   readonly values: WeakRefMap<Provider<any>, ValueRef<any>>;
-  readonly dependents: WeakRefMap<Provider<any>, ValueRef<any>>;
 }
 
 // @internal
@@ -33,7 +32,6 @@ export function createResolution(): Resolution {
     tokens: [],
     stack: new KeyedStack(),
     values: new WeakRefMap(),
-    dependents: new WeakRefMap(),
   };
 }
 

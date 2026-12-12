@@ -427,21 +427,27 @@ export class ContainerImpl implements Container {
       }
     }
 
-    if (resolution.stack.has(provider)) {
-      const dependentRef = resolution.dependents.get(provider);
-      check(dependentRef, () => {
+    const frame = resolution.stack.get(provider);
+
+    if (frame) {
+      const dependent = frame.dependents.at(-1);
+      check(dependent, () => {
         const path = getTokenPath(resolution.tokens.concat(token).map((t) => [t]));
         return `circular dependency detected while resolving ${path}`;
       });
 
-      return dependentRef.current;
+      return dependent as T;
     }
 
     const restoreContext = provideInjectionContext(context);
     resolution.tokens.push(token);
 
     // Builders (see build) are not tracked in the resolution stack
-    const popFrame = isBuilder(provider) ? () => {} : resolution.stack.push(provider, { provider, scope });
+    const isTracked = !isBuilder(provider);
+
+    if (isTracked) {
+      resolution.stack.push(provider, { dependents: [] });
+    }
 
     try {
       const value = factory();
@@ -460,7 +466,10 @@ export class ContainerImpl implements Container {
       this.notifyProvideHooks(value, scope);
       return value;
     } finally {
-      popFrame();
+      if (isTracked) {
+        resolution.stack.pop();
+      }
+
       resolution.tokens.pop();
       restoreContext();
     }

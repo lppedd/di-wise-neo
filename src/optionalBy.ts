@@ -43,11 +43,12 @@ export function optionalBy<T>(thisArg: object, token: Token<T>, name?: string): 
     return optional(token, name);
   }
 
-  const cleanup = resolution.dependents.set(currentFrame.provider, { current: thisArg });
+  const dependents = currentFrame.dependents;
+  dependents.push(thisArg);
 
   try {
     return optional(token, name);
   } finally {
-    cleanup();
+    dependents.pop();
   }
 }
