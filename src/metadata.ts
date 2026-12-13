@@ -37,18 +37,7 @@ export class Metadata<This extends object> {
   }
 
   getCtorDependency(index: number): MethodDependency {
-    const i = this.dependencies.ctor.findIndex((d) => d.index === index);
-
-    if (i > -1) {
-      return this.dependencies.ctor[i]!;
-    }
-
-    const dependency: MethodDependency = {
-      index: index,
-    };
-
-    this.dependencies.ctor.push(dependency);
-    return dependency;
+    return this.getOrAddDependency(this.dependencies.ctor, index);
   }
 
   getMethodDependency(method: string | symbol, index: number): MethodDependency {
@@ -58,24 +47,26 @@ export class Metadata<This extends object> {
       this.dependencies.methods.set(method, (methodDeps = []));
     }
 
-    const i = methodDeps.findIndex((d) => d.index === index);
-
-    if (i > -1) {
-      return methodDeps[i]!;
-    }
-
-    const dependency: MethodDependency = {
-      index: index,
-    };
-
-    methodDeps.push(dependency);
-    return dependency;
+    return this.getOrAddDependency(methodDeps, index);
   }
 
   // Resolves lazy references and drops duplicates, keeping the first occurrence
   getAliasTokens(): Set<Token<This>> {
     const resolvedTokens = this.aliases.map((a) => (isTokenRef(a) ? a.getRefToken() : a));
     return new Set(resolvedTokens);
+  }
+
+  // Keeps the dependencies sorted by parameter index, so they can be resolved in order.
+  // Parameter decorators are applied from the last parameter to the first.
+  private getOrAddDependency(dependencies: MethodDependency[], index: number): MethodDependency {
+    let dependency = dependencies.find((d) => d.index === index);
+
+    if (!dependency) {
+      dependencies.push((dependency = { index }));
+      dependencies.sort((a, b) => a.index - b.index);
+    }
+
+    return dependency;
   }
 }
 

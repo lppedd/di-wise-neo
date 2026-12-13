@@ -550,10 +550,10 @@ export class ContainerImpl implements Container {
 
   // Call context: decorator-based injection
   private resolveArgs(deps: MethodDependency[], ctor: Constructor<object>, instance?: any, methodKey?: string | symbol): any[] {
-    const sortedDeps = deps.sort((a, b) => a.index - b.index);
     const args: any[] = [];
 
-    for (const dep of sortedDeps) {
+    // The dependencies are already sorted by parameter index (see Metadata.getOrAddDependency)
+    for (const dep of deps) {
       try {
         args.push(this.resolveDependency(dep, instance));
       } catch (e) {
