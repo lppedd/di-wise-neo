@@ -39,8 +39,28 @@ describe("Container", () => {
   });
 
   it("should create container with default options", () => {
-    expect(container.options.autoRegister).toBe(false);
-    expect(container.options.defaultScope).toBe("Transient");
+    expect(container.options).toStrictEqual({
+      defaultScope: "Transient",
+      autoRegister: false,
+      disposeUnmanaged: false,
+    });
+  });
+
+  it("should create child container with parent options", () => {
+    const parent = createContainer({
+      defaultScope: "Container",
+      autoRegister: true,
+      disposeUnmanaged: true,
+    });
+
+    const child = parent.createChild();
+    expect(child.options).toStrictEqual({
+      defaultScope: "Container",
+      autoRegister: true,
+      disposeUnmanaged: true,
+    });
+
+    void parent.dispose();
   });
 
   it("should create child container with different options", () => {
@@ -49,17 +69,22 @@ describe("Container", () => {
       autoRegister: true,
     });
 
-    expect(child.options.autoRegister).toBe(true);
-    expect(child.options.defaultScope).toBe("Container");
+    expect(child.options).toStrictEqual({
+      defaultScope: "Container",
+      autoRegister: true,
+      disposeUnmanaged: false,
+    });
 
     const childOfChild = child.createChild({
       defaultScope: "Resolution",
     });
 
-    expect(childOfChild.options.autoRegister).toBe(true);
-    expect(childOfChild.options.defaultScope).toBe("Resolution");
+    expect(childOfChild.options).toStrictEqual({
+      defaultScope: "Resolution",
+      autoRegister: true,
+      disposeUnmanaged: false,
+    });
 
-    void childOfChild.dispose();
     void child.dispose();
   });
 

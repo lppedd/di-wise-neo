@@ -40,6 +40,13 @@ import {
 import { isDisposable } from "./utils/disposable";
 import type { RequiredNonNullable } from "./utils/requiredNonNullable";
 
+// Default options of a root container
+const rootOptions: RequiredNonNullable<ContainerOptions> = {
+  defaultScope: "Transient",
+  autoRegister: false,
+  disposeUnmanaged: false,
+};
+
 /**
  * The default implementation of a di-wise-neo {@link Container}.
  */
@@ -53,10 +60,13 @@ export class ContainerImpl implements Container {
 
   constructor(parent?: ContainerImpl, options?: ChildContainerOptions) {
     this.myParent = parent;
+
+    // Options that are not set fall back to the parent's options, or to rootOptions if there is no parent
+    const defaults = parent?.myOptions ?? rootOptions;
     this.myOptions = {
-      defaultScope: options?.defaultScope ?? "Transient",
-      autoRegister: options?.autoRegister ?? false,
-      disposeUnmanaged: options?.disposeUnmanaged ?? false,
+      defaultScope: options?.defaultScope ?? defaults.defaultScope,
+      autoRegister: options?.autoRegister ?? defaults.autoRegister,
+      disposeUnmanaged: options?.disposeUnmanaged ?? defaults.disposeUnmanaged,
     };
 
     const copyHooks = options?.copyHooks ?? true;
@@ -84,13 +94,7 @@ export class ContainerImpl implements Container {
 
   createChild(options?: ChildContainerOptions): Container {
     this.checkDisposed();
-    const container = new ContainerImpl(this, {
-      defaultScope: options?.defaultScope ?? this.myOptions.defaultScope,
-      autoRegister: options?.autoRegister ?? this.myOptions.autoRegister,
-      disposeUnmanaged: options?.disposeUnmanaged ?? this.myOptions.disposeUnmanaged,
-      copyHooks: options?.copyHooks ?? true,
-    });
-
+    const container = new ContainerImpl(this, options);
     this.myChildren.add(container);
     return container;
   }

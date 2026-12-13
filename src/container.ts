@@ -36,6 +36,8 @@ export interface ContainerOptions {
 
 /**
  * Child container creation options.
+ *
+ * Any {@link ContainerOptions} option that is not set is inherited from the parent container.
  */
 export interface ChildContainerOptions extends ContainerOptions {
   /**
