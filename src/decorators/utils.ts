@@ -1,7 +1,6 @@
 import { check } from "../errors";
-import { getMetadata } from "../metadata";
+import { getMetadata, type MethodDependency } from "../metadata";
 import type { Constructor } from "../token";
-import type { MethodDependency } from "../tokenRegistry";
 
 // @internal
 export function updateParameterMetadata(

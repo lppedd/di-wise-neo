@@ -1,5 +1,5 @@
+import type { MethodDependency } from "./metadata";
 import type { Constructor, Token } from "./token";
-import type { MethodDependency } from "./tokenRegistry";
 
 // @internal
 export type TokenInfo = [Token<any>?, (string | undefined)?];

@@ -1,8 +1,31 @@
 import type { Scope } from "./scope";
 import type { Constructor, Token } from "./token";
 import { type ClassRef, isClassRef, isTokenRef, type TokenRef } from "./tokenRef";
-import type { ConstructorProvider, Dependencies, MethodDependency } from "./tokenRegistry";
 import type { Writable } from "./utils/writable";
+
+// @internal
+export interface ConstructorProvider<Instance extends object> {
+  readonly useClass: Constructor<Instance>;
+}
+
+// @internal
+export type InjectDecorator = "Inject" | "InjectAll" | "Optional" | "OptionalAll";
+
+// @internal
+export interface MethodDependency {
+  // The index of the annotated parameter (zero-based)
+  readonly index: number;
+
+  appliedBy?: InjectDecorator;
+  tokenRef?: TokenRef<any>;
+  name?: string;
+}
+
+// @internal
+export interface Dependencies {
+  readonly ctor: MethodDependency[];
+  readonly methods: Map<string | symbol, MethodDependency[]>;
+}
 
 // @internal
 export type ScopeDecorator = "Scoped" | "TransientScoped" | "ResolutionScoped" | "ContainerScoped";

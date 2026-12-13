@@ -1,15 +1,10 @@
 import { check, getFullTokenName, getTokenName } from "./errors";
+import type { ConstructorProvider, Dependencies } from "./metadata";
 import type { ExistingProvider, FactoryProvider, Provider, ValueProvider } from "./provider";
 import type { Scope } from "./scope";
 import { type Constructor, createType, type Token, type Type } from "./token";
-import type { TokenRef } from "./tokenRef";
 import { getTypeName } from "./utils/typeName";
 import type { ValueRef } from "./valueRef";
-
-// @internal
-export interface ConstructorProvider<Instance extends object> {
-  readonly useClass: Constructor<Instance>;
-}
 
 /**
  * Token registration options.
@@ -22,25 +17,6 @@ export interface RegistrationOptions {
    * (e.g., {@link Scoped}) and over {@link ContainerOptions.defaultScope}.
    */
   readonly scope?: Scope | undefined;
-}
-
-// @internal
-export type InjectDecorator = "Inject" | "InjectAll" | "Optional" | "OptionalAll";
-
-// @internal
-export interface MethodDependency {
-  // The index of the annotated parameter (zero-based)
-  readonly index: number;
-
-  appliedBy?: InjectDecorator;
-  tokenRef?: TokenRef<any>;
-  name?: string;
-}
-
-// @internal
-export interface Dependencies {
-  readonly ctor: MethodDependency[];
-  readonly methods: Map<string | symbol, MethodDependency[]>;
 }
 
 // @internal

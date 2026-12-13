@@ -15,7 +15,7 @@ import {
 import { HookRegistry } from "./hookRegistry";
 import { injectBy } from "./injectBy";
 import { createResolution, provideInjectionContext, useInjectionContext } from "./injectionContext";
-import { getMetadata } from "./metadata";
+import { getMetadata, type MethodDependency } from "./metadata";
 import { optionalBy } from "./optionalBy";
 import {
   checkSingleProviderKind,
@@ -31,7 +31,6 @@ import {
   type AliasRegistration,
   type ClassRegistration,
   isBuilder,
-  type MethodDependency,
   type Registration,
   type RegistrationOptions,
   type ScopedRegistration,
